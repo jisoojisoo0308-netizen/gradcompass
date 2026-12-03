@@ -57,3 +57,32 @@ export function calcProgress(
     shortage: Math.max(0, required - earned),
   };
 }
+// 남은 학점 기본값: 총 졸업 학점 - 이수 학점 (0보다 작아지지 않음)
+export function defaultRemainingCredits(totalCredits: number, earned: number): number {
+  return Math.max(0, totalCredits - earned);
+}
+
+export type RequiredGpaResult =
+  | { type: "noRemaining" }               // 남은 학점이 없습니다
+  | { type: "alreadyAchieved" }           // 이미 목표를 달성했습니다
+  | { type: "impossible" }                // 목표 달성이 불가능합니다
+  | { type: "needed"; value: number };   // 남은 학점 평균 value 이상 필요
+
+// 목표 평점을 달성하려면 남은 학점에서 평균 몇 점이 필요한지 계산
+export function calcRequiredGpa(
+  courses: Course[],
+  scale: GradeScale,
+  targetGpa: number,
+  remainingCredits: number
+): RequiredGpaResult {
+  if (remainingCredits <= 0) return { type: "noRemaining" };
+
+  const { weightedSum, credits } = calcGpaParts(courses, scale);
+  const raw = (targetGpa * (credits + remainingCredits) - weightedSum) / remainingCredits;
+
+  if (raw <= 0) return { type: "alreadyAchieved" };
+  if (raw > scale + 1e-9) return { type: "impossible" };
+
+  // 목표에 모자라지 않도록 소수점 셋째 자리에서 올림
+  return { type: "needed", value: Math.ceil(raw * 100 - 1e-9) / 100 };
+}
