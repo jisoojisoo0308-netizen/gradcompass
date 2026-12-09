@@ -96,3 +96,58 @@ export interface Settings {
   onboardingDone: boolean;
   lastBackupAt?: string;
 }
+
+// 졸업인증제 관련 타입
+
+export type CertificationArea =
+  | "mandatory"
+  | "optional";
+
+export type CertificationActivityType =
+  | "misDay"
+  | "counseling"
+  | "language"
+  | "certificate"
+  | "competition"
+  | "studentCouncil"
+  | "club"
+  | "education"
+  | "employment"
+  | "custom";
+
+export type CertificationPreset =
+  | "hannam-mis"
+  | "custom";
+
+export type LanguageExam =
+  | "TOEIC"
+  | "TOEFL"
+  | "TEPS"
+  | "OPIc"
+  | "TOEIC Speaking";
+
+export interface CertificationActivity {
+  id: string;
+  name: string;
+  type: CertificationActivityType;
+  area: CertificationArea;
+  points: number;
+  date?: string;
+  memo?: string;
+  year?: number;
+  semester?: "1학기" | "2학기";
+  languageExam?: LanguageExam;
+  languageScore?: string;
+}
+
+export interface CertificationRequirement {
+  enabled: boolean;
+  preset: CertificationPreset;
+  mandatoryPoints: number;
+  optionalPoints: number;
+}
+
+export interface CertificationData {
+  requirement: CertificationRequirement;
+  activities: CertificationActivity[];
+}

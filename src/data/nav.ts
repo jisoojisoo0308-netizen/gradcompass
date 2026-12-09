@@ -6,6 +6,7 @@ export const NAV_ITEMS = [
   { path: "/status", label: "졸업 현황" },
   { path: "/goal", label: "목표 성적" },
   { path: "/certs", label: "자격증" },
+  { path: "/certification", label: "졸업인증제" },
   { path: "/calendar", label: "캘린더·일정" },
   { path: "/settings", label: "설정·데이터" },
 ];

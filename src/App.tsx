@@ -1,4 +1,3 @@
-
 import { Routes, Route } from "react-router-dom";
 import Layout from "./components/Layout";
 import { NAV_ITEMS } from "./data/nav";
@@ -7,6 +6,7 @@ import RequirementsPage from "./pages/RequirementsPage";
 import SettingsPage from "./pages/SettingsPage";
 import StatusPage from "./pages/StatusPage";
 import CertificatesPage from "./pages/CertificatesPage";
+import CertificationPage from "./pages/CertificationPage";
 
 function Placeholder({ title }: { title: string }) {
   return <h2>{title} (준비 중)</h2>;
@@ -21,7 +21,9 @@ export default function App() {
             key={item.path}
             path={item.path}
             element={
-              item.path === "/courses" ? (
+              item.path === "/" ? (
+                <Placeholder title={item.label} />
+              ) : item.path === "/courses" ? (
                 <CoursesPage />
               ) : item.path === "/requirements" ? (
                 <RequirementsPage />
@@ -31,6 +33,8 @@ export default function App() {
                 <StatusPage />
               ) : item.path === "/certs" ? (
                 <CertificatesPage />
+              ) : item.path === "/certification" ? (
+                <CertificationPage />
               ) : (
                 <Placeholder title={item.label} />
               )

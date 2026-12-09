@@ -3,10 +3,12 @@ import type {
   Requirement,
   Certificate,
   GradeScale,
+  CertificationData,
 } from "../types";
 
 import { CHAPEL_CATEGORY_ID } from "../data/categories";
 import { sumEarnedCredits, calcGpa } from "./calc";
+import { calcCertification } from "./certification";
 
 export interface GraduationResult {
   status: "eligible" | "ineligible" | "unknown";
@@ -38,7 +40,8 @@ export function evaluateGraduation(
   courses: Course[],
   requirement: Requirement | null,
   certificates: Certificate[],
-  scale: GradeScale
+  scale: GradeScale,
+  certification?: CertificationData
 ): GraduationResult {
   if (!requirement || requirement.totalCredits <= 0) {
     return {
@@ -134,7 +137,26 @@ export function evaluateGraduation(
   // 7. 기타 졸업 조건
   for (const condition of requirement.extraConditions ?? []) {
     if (!condition.done) {
-      unmet.push(`추가 졸업 요건 미충족: ${condition.name}`);
+      unmet.push(
+        `추가 졸업 요건 미충족: ${condition.name}`
+      );
+    }
+  }
+
+  // 8. 졸업인증제 충족 여부
+  if (certification?.requirement.enabled) {
+    const result = calcCertification(certification);
+
+    if (result.mandatoryShortage > 0) {
+      unmet.push(
+        `졸업인증제 필수 영역 ${result.mandatoryShortage}점 부족`
+      );
+    }
+
+    if (result.optionalShortage > 0) {
+      unmet.push(
+        `졸업인증제 선택 영역 ${result.optionalShortage}점 부족`
+      );
     }
   }
 

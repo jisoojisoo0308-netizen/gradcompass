@@ -8,6 +8,7 @@ import type {
   Requirement,
   Settings,
   Certificate,
+  CertificationData,
 } from "../types";
 
 import {
@@ -20,6 +21,11 @@ import {
   countChapelSemesters,
   evaluateGraduation,
 } from "../utils/graduation";
+
+import {
+  DEFAULT_CERTIFICATION,
+  calcCertification,
+} from "../utils/certification";
 
 const DEFAULT_SETTINGS: Settings = {
   schemaVersion: 1,
@@ -79,7 +85,8 @@ function ProgressItem({
       </div>
 
       <p>
-        {earned} / {required}{unit}
+        {earned.toLocaleString()} /{" "}
+        {required.toLocaleString()}{unit}
       </p>
 
       {progress.applicable && (
@@ -128,6 +135,32 @@ export default function StatusPage() {
     []
   );
 
+  // 졸업인증제 데이터 불러오기
+  const certification =
+    useLocalStorage<CertificationData>(
+      STORAGE_KEYS.certification,
+      DEFAULT_CERTIFICATION
+    );
+
+  if (
+    courses.error ||
+    requirement.error ||
+    settings.error ||
+    certificates.error ||
+    certification.error
+  ) {
+    return (
+      <div>
+        <h2>졸업 현황</h2>
+
+        <p style={{ color: "crimson" }}>
+          저장된 데이터를 정상적으로 읽을 수 없습니다.
+          저장소 상태를 확인해 주세요.
+        </p>
+      </div>
+    );
+  }
+
   const earned = sumEarnedCredits(courses.value);
   const scale = settings.value.gradeScale;
   const maxGpa = GRADE_MAX[scale];
@@ -145,30 +178,22 @@ export default function StatusPage() {
     (certificate) => certificate.status === "acquired"
   ).length;
 
+  // 졸업인증점수 계산
+  const certificationResult = calcCertification(
+    certification.value
+  );
+
+  const certificationRequirement =
+    certification.value.requirement;
+
+  // 졸업인증제를 포함한 최종 졸업 판정
   const graduation = evaluateGraduation(
     courses.value,
     req,
     certificates.value,
-    scale
+    scale,
+    certification.value
   );
-
-  if (
-    courses.error ||
-    requirement.error ||
-    settings.error ||
-    certificates.error
-  ) {
-    return (
-      <div>
-        <h2>졸업 현황</h2>
-
-        <p style={{ color: "crimson" }}>
-          저장된 데이터를 정상적으로 읽을 수 없습니다.
-          저장소 상태를 확인해 주세요.
-        </p>
-      </div>
-    );
-  }
 
   const graduationColor =
     graduation.status === "eligible"
@@ -189,7 +214,8 @@ export default function StatusPage() {
       <h2>졸업 현황</h2>
 
       <p>
-        현재까지 이수한 학점과 설정한 졸업 요건을
+        현재까지 이수한 학점, 평균 평점, 채플,
+        자격증 및 졸업인증점수를 설정한 졸업 요건과
         비교할 수 있습니다.
       </p>
 
@@ -277,6 +303,7 @@ export default function StatusPage() {
         </div>
       ) : (
         <>
+          {/* 전체 졸업 학점 */}
           <h3>전체 졸업 학점</h3>
 
           <ProgressItem
@@ -285,6 +312,7 @@ export default function StatusPage() {
             required={req.totalCredits}
           />
 
+          {/* 이수 구분별 학점 */}
           <h3 style={{ marginTop: 28 }}>
             이수 구분별 충족 현황
           </h3>
@@ -350,6 +378,121 @@ export default function StatusPage() {
         </>
       )}
 
+      {/* 졸업인증제 충족 현황 */}
+      <h3 style={{ marginTop: 28 }}>
+        졸업인증제 현황
+      </h3>
+
+      {certificationResult.enabled ? (
+        <>
+          <div
+            style={{
+              border: `1px solid ${
+                certificationResult.fulfilled
+                  ? "#16a34a"
+                  : "#d97706"
+              }`,
+              borderRadius: 12,
+              padding: 20,
+              marginBottom: 12,
+              backgroundColor:
+                certificationResult.fulfilled
+                  ? "#f0fdf4"
+                  : "#fffbeb",
+              color:
+                certificationResult.fulfilled
+                  ? "#15803d"
+                  : "#b45309",
+            }}
+          >
+            <p style={{ marginTop: 0 }}>
+              {certificationRequirement.preset ===
+              "hannam-mis"
+                ? "한남대학교 경영정보학과"
+                : "직접 설정한 졸업인증제"}
+            </p>
+
+            <h2>
+              {certificationResult.totalPoints.toLocaleString()}
+              {" / "}
+              {certificationResult.requiredTotal.toLocaleString()}
+              점
+            </h2>
+
+            <strong>
+              {certificationResult.fulfilled
+                ? "✓ 졸업인증 요건 충족"
+                : "졸업인증 요건 미충족"}
+            </strong>
+
+            {certificationResult.excludedPoints > 0 && (
+              <p>
+                인정 한도 또는 중복 기준으로{" "}
+                {certificationResult.excludedPoints}
+                점이 제외되었습니다.
+              </p>
+            )}
+          </div>
+
+          <div style={{ display: "grid", gap: 12 }}>
+            <ProgressItem
+              name="졸업인증 필수 영역"
+              earned={
+                certificationResult.mandatoryPoints
+              }
+              required={
+                certificationRequirement.mandatoryPoints
+              }
+              unit="점"
+            />
+
+            <ProgressItem
+              name="졸업인증 선택 영역"
+              earned={
+                certificationResult.optionalPoints
+              }
+              required={
+                certificationRequirement.optionalPoints
+              }
+              unit="점"
+            />
+          </div>
+
+          <p style={{ fontSize: 13, color: "#666" }}>
+            총 인증점수가 목표 점수 이상이어도
+            필수 영역과 선택 영역의 기준을
+            각각 충족해야 합니다.
+          </p>
+
+          <p>
+            <Link to="/certification">
+              졸업인증제 관리 →
+            </Link>
+          </p>
+        </>
+      ) : (
+        <div
+          style={{
+            border: "1px solid #ddd",
+            borderRadius: 10,
+            padding: 16,
+          }}
+        >
+          <strong>졸업인증제 미사용</strong>
+
+          <p>
+            졸업인증제를 사용하지 않는 상태입니다.
+            현재 졸업 가능 여부 판정에는
+            졸업인증제 조건이 포함되지 않습니다.
+          </p>
+
+          <Link to="/certification">
+            졸업인증제 설정하기 →
+          </Link>
+        </div>
+      )}
+
+      {/* 평균 평점 현황 */}
       <h3 style={{ marginTop: 28 }}>
         평균 평점 현황
       </h3>
@@ -397,6 +540,7 @@ export default function StatusPage() {
         )}
       </div>
 
+      {/* 관련 메뉴 바로가기 */}
       <div
         style={{
           display: "flex",
@@ -415,6 +559,10 @@ export default function StatusPage() {
 
         <Link to="/certs">
           자격증 관리 →
+        </Link>
+
+        <Link to="/certification">
+          졸업인증제 관리 →
         </Link>
       </div>
 
