@@ -7,14 +7,14 @@
 - [x] Node.js·Git 확인, GitHub 저장소 생성 (1h)
 - [x] Vite + React + TypeScript 프로젝트 생성, 로컬 실행 확인, 첫 커밋·push (1h)
 - [x] 폴더 구조 설계(pages / components / hooks / utils / types / data) (1h)
-- [ ] 라우팅 설정 및 화면 8개(SC-01~SC-08) 빈 페이지·공통 네비게이션 틀 만들기 (2h)
+- [x] 라우팅 설정 및 화면 8개(SC-01~SC-08) 빈 페이지·공통 네비게이션 틀 만들기 (2h)
 - [x] TypeScript 타입 정의: Course, Requirement, Goal, Certificate, Schedule, Holiday, Settings (2h)
 - [x] 성적 점수표(4.5/4.3)와 상태·성적별 처리 규칙(7-1, 7-2절)을 상수 데이터로 작성 (1h)
 - [x] localStorage 래퍼 작성: gc_* 키 읽기·쓰기, 사용 불가·용량 초과·JSON 손상 감지 (3h) [FR-31, NFR-17]
 - [x] useLocalStorage 훅 작성(저장 실패 시 화면 상태를 바꾸지 않음) (2h) [NFR-17]
 - [x] 날짜 유틸 작성: KST 기준 YYYY-MM-DD 문자열 처리·비교 (1h) [NFR-16]
 - [ ] 학점·평점·충족률·필요 평점 계산 순수 함수 파일 골격 만들기(UI와 분리) (1h) [NFR-18]
-- [ ] Nager.Date API 응답 형식과 CORS 허용 여부를 브라우저에서 먼저 확인 (1h) [FR-25]
+- [x] Nager.Date API 응답 형식과 CORS 허용 여부를 브라우저에서 먼저 확인 (1h) [FR-25]
 - [ ] Netlify 연결 및 빈 프로젝트 테스트 배포, `_redirects`(/* /index.html 200) 추가 (1h) [NFR-12]
 
 ## ② 필수(Must) 기능 구현
