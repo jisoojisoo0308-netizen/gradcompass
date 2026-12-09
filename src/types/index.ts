@@ -70,14 +70,24 @@ export interface Certificate {
   examDate?: string;
 }
 
-export type ScheduleType = "assignment" | "exam";
+
+export type ScheduleType =
+  | "assignment"
+  | "exam"
+  | "other";
 
 export interface Schedule {
   id: string;
   title: string;
   type: ScheduleType;
   date: string;
+  endDate?: string;
+  allDay?: boolean;
+  startTime?: string;
+  endTime?: string;
   subject?: string;
+  location?: string;
+  memo?: string;
   done: boolean;
 }
 

@@ -8,6 +8,7 @@ import StatusPage from "./pages/StatusPage";
 import CertificatesPage from "./pages/CertificatesPage";
 import CertificationPage from "./pages/CertificationPage";
 import GoalPage from "./pages/GoalPage";
+import CalendarPage from "./pages/CalendarPage";
 
 function Placeholder({ title }: { title: string }) {
   return <h2>{title} (준비 중)</h2>;
@@ -38,6 +39,8 @@ export default function App() {
                 <CertificationPage />
               ) : item.path === "/goal" ? (
                 <GoalPage />
+              ) : item.path === "/calendar" ? (
+                <CalendarPage />
               ) : (
                 <Placeholder title={item.label} />
               )
