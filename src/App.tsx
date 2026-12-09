@@ -4,6 +4,7 @@ import Layout from "./components/Layout";
 import { NAV_ITEMS } from "./data/nav";
 import CoursesPage from "./pages/CoursesPage";
 import RequirementsPage from "./pages/RequirementsPage";
+import SettingsPage from "./pages/SettingsPage";
 
 function Placeholder({ title }: { title: string }) {
   return <h2>{title} (준비 중)</h2>;
@@ -22,6 +23,8 @@ export default function App() {
                 <CoursesPage />
               ) : item.path === "/requirements" ? (
                 <RequirementsPage />
+              ) : item.path === "/settings" ? (
+                <SettingsPage />
               ) : (
                 <Placeholder title={item.label} />
               )
