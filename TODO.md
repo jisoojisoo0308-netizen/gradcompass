@@ -15,7 +15,7 @@
 - [x] 날짜 유틸 작성: KST 기준 YYYY-MM-DD 문자열 처리·비교 (1h) [NFR-16]
 - [ ] 학점·평점·충족률·필요 평점 계산 순수 함수 파일 골격 만들기(UI와 분리) (1h) [NFR-18]
 - [x] Nager.Date API 응답 형식과 CORS 허용 여부를 브라우저에서 먼저 확인 (1h) [FR-25]
-- [ ] Netlify 연결 및 빈 프로젝트 테스트 배포, `_redirects`(/* /index.html 200) 추가 (1h) [NFR-12]
+- [x] Netlify 연결 및 빈 프로젝트 테스트 배포, `_redirects`(/* /index.html 200) 추가 (1h) [NFR-12]
 
 ## ② 필수(Must) 기능 구현
 - [ ] 성적별 점수 변환·학점 인정·평점 포함 여부 함수 구현 (2h) [FR-12, FR-16, FR-09]
