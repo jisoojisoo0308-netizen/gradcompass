@@ -1,7 +1,9 @@
+
 import { Routes, Route } from "react-router-dom";
 import Layout from "./components/Layout";
 import { NAV_ITEMS } from "./data/nav";
 import CoursesPage from "./pages/CoursesPage";
+import RequirementsPage from "./pages/RequirementsPage";
 
 function Placeholder({ title }: { title: string }) {
   return <h2>{title} (준비 중)</h2>;
@@ -18,6 +20,8 @@ export default function App() {
             element={
               item.path === "/courses" ? (
                 <CoursesPage />
+              ) : item.path === "/requirements" ? (
+                <RequirementsPage />
               ) : (
                 <Placeholder title={item.label} />
               )
