@@ -1,26 +1,15 @@
-import { GRADE_MAX } from "../data/grades";
+import { GRADE_MAX, GRADE_SCALE_LABELS } from "../data/grades";
 import { useState } from "react";
 import { useLocalStorage } from "../hooks/useLocalStorage";
 import { STORAGE_KEYS } from "../data/storageKeys";
 import { DEFAULT_CATEGORIES } from "../data/categories";
 import type { Requirement, Settings } from "../types";
+import "./RequirementsPage.css";
 
 const DEFAULT_SETTINGS: Settings = {
   schemaVersion: 1,
   gradeScale: 4.5,
   onboardingDone: false,
-};
-
-const errorStyle = {
-  color: "crimson",
-  fontSize: 12,
-  marginTop: 2,
-};
-
-const fieldStyle = {
-  display: "flex",
-  flexDirection: "column" as const,
-  gap: 4,
 };
 
 export default function RequirementsPage() {
@@ -76,34 +65,119 @@ export default function RequirementsPage() {
 
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [message, setMessage] = useState("");
+  const [isError, setIsError] = useState(false);
 
   const categoryTotal = categories.reduce((sum, c) => {
     const value = Number(categoryCredits[c.id]);
-    return sum + (Number.isFinite(value) && value >= 0 ? value : 0);
+
+    return sum + (
+      Number.isFinite(value) && value >= 0 ? value : 0
+    );
   }, 0);
+
+  const total = Number(totalCredits);
+
+  const validTotal =
+    totalCredits.trim() !== "" &&
+    Number.isFinite(total) &&
+    total > 0;
+
+  const difference = validTotal
+    ? total - categoryTotal
+    : 0;
+
+  const allocationPercent = validTotal
+    ? Math.min(100, Math.round(categoryTotal / total * 100))
+    : 0;
+
+  const categoryColors = [
+    "#6366f1",
+    "#3b82f6",
+    "#10b981",
+    "#f59e0b",
+    "#ec4899",
+    "#8b5cf6",
+  ];
+
+  const isDirty =
+    totalCredits !== (saved ? String(saved.totalCredits) : "") ||
+    minGpa !== String(saved?.minGpa ?? "") ||
+    requiredCertCount !== String(saved?.requiredCertCount ?? "") ||
+    requiredChapelSemesters !==
+      String(saved?.requiredChapelSemesters ?? "") ||
+    categories.some(
+      (c) => categoryCredits[c.id] !== String(c.requiredCredits)
+    );
+
+  const clearMessage = () => {
+    setMessage("");
+    setIsError(false);
+  };
 
   const changeCategory = (id: string, value: string) => {
     setCategoryCredits((prev) => ({
       ...prev,
       [id]: value,
     }));
-    setMessage("");
+
+    clearMessage();
+  };
+
+  const handleReset = () => {
+    if (
+      isDirty &&
+      !window.confirm(
+        "저장하지 않은 변경 사항을 취소하시겠습니까?"
+      )
+    ) {
+      return;
+    }
+
+    setTotalCredits(saved ? String(saved.totalCredits) : "");
+
+    setCategoryCredits(
+      Object.fromEntries(
+        categories.map((c) => [
+          c.id,
+          String(c.requiredCredits),
+        ])
+      )
+    );
+
+    setMinGpa(String(saved?.minGpa ?? ""));
+    setRequiredCertCount(String(saved?.requiredCertCount ?? ""));
+    setRequiredChapelSemesters(
+      String(saved?.requiredChapelSemesters ?? "")
+    );
+
+    setErrors({});
+    clearMessage();
   };
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
-    setMessage("");
+    clearMessage();
+
+    if (requirement.error || settings.error) {
+      setIsError(true);
+      setMessage(
+        "저장된 데이터를 확인할 수 없습니다. 저장소 상태를 확인해 주세요."
+      );
+      return;
+    }
 
     const found: Record<string, string> = {};
-    const total = Number(totalCredits);
 
     // 총 졸업 학점 검증
     if (!totalCredits.trim()) {
-      found.totalCredits = "총 졸업 필요 학점을 입력해 주세요.";
+      found.totalCredits =
+        "총 졸업 필요 학점을 입력해 주세요.";
     } else if (!Number.isFinite(total) || total <= 0) {
-      found.totalCredits = "0보다 큰 학점을 입력해 주세요.";
+      found.totalCredits =
+        "0보다 큰 학점을 입력해 주세요.";
     } else if (!Number.isInteger(total * 2)) {
-      found.totalCredits = "0.5 단위로 입력해 주세요.";
+      found.totalCredits =
+        "0.5 단위로 입력해 주세요.";
     }
 
     // 구분별 필요 학점 검증
@@ -112,11 +186,14 @@ export default function RequirementsPage() {
       const value = Number(raw);
 
       if (!raw.trim()) {
-        found[c.id] = "필요 학점을 입력해 주세요.";
+        found[c.id] =
+          "필요 학점을 입력해 주세요.";
       } else if (!Number.isFinite(value) || value < 0) {
-        found[c.id] = "0 이상의 학점을 입력해 주세요.";
+        found[c.id] =
+          "0 이상의 학점을 입력해 주세요.";
       } else if (!Number.isInteger(value * 2)) {
-        found[c.id] = "0.5 단위로 입력해 주세요.";
+        found[c.id] =
+          "0.5 단위로 입력해 주세요.";
       }
     }
 
@@ -124,8 +201,13 @@ export default function RequirementsPage() {
     if (minGpa.trim()) {
       const value = Number(minGpa);
 
-      if (!Number.isFinite(value) || value < 0 || value > scale) {
-        found.minGpa = `0부터 ${scale} 사이의 평점을 입력해 주세요.`;
+      if (
+        !Number.isFinite(value) ||
+        value < 0 ||
+        value > scale
+      ) {
+        found.minGpa =
+          `0부터 ${scale} 사이의 평점을 입력해 주세요.`;
       }
     }
 
@@ -151,7 +233,20 @@ export default function RequirementsPage() {
 
     setErrors(found);
 
-    if (Object.keys(found).length > 0) return;
+    if (Object.keys(found).length > 0) {
+      setIsError(true);
+      setMessage("입력 항목을 다시 확인해 주세요.");
+      return;
+    }
+
+    if (
+      categoryTotal > total &&
+      !window.confirm(
+        "구분별 필요 학점 합계가 총 졸업 학점을 초과합니다.\n\n그래도 저장하시겠습니까?"
+      )
+    ) {
+      return;
+    }
 
     const next: Requirement = {
       ...saved,
@@ -163,7 +258,9 @@ export default function RequirementsPage() {
         requiredCredits: Number(categoryCredits[c.id]),
       })),
 
-      minGpa: minGpa.trim() ? Number(minGpa) : undefined,
+      minGpa: minGpa.trim()
+        ? Number(minGpa)
+        : undefined,
 
       requiredCertCount: requiredCertCount.trim()
         ? Number(requiredCertCount)
@@ -173,205 +270,591 @@ export default function RequirementsPage() {
         ? Number(requiredChapelSemesters)
         : undefined,
 
-      requiredCourseNames: saved?.requiredCourseNames ?? [],
-      extraConditions: saved?.extraConditions ?? [],
+      requiredCourseNames:
+        saved?.requiredCourseNames ?? [],
+
+      extraConditions:
+        saved?.extraConditions ?? [],
     };
 
     const ok = requirement.update(next);
 
-    if (ok) {
-      setMessage("졸업 요건이 저장되었습니다.");
-    } else {
-      setMessage("저장하지 못했습니다. 다시 시도해 주세요.");
-    }
+    setIsError(!ok);
+
+    setMessage(
+      ok
+        ? "졸업 요건이 정상적으로 저장되었습니다."
+        : "저장하지 못했습니다. 다시 시도해 주세요."
+    );
   };
 
   return (
-    <div>
-      <h2>졸업 요건 설정</h2>
+    <div className="gc-requirements">
 
-      <p>
-        본인의 대학, 학과 및 입학 연도에 맞는 졸업 요건을
-        입력해 주세요.
-      </p>
+      <header className="rp-header">
+        <div>
+          <span className="rp-eyebrow">
+            GRADUATION PLANNING
+          </span>
 
-      {!saved && (
-        <p style={{ color: "#666" }}>
-          아직 졸업 요건이 설정되지 않았습니다.
-        </p>
-      )}
+          <h2>졸업 요건 설정</h2>
+
+          <p>
+            나의 대학과 학과에 맞는 졸업 기준을 설정하세요.
+          </p>
+        </div>
+
+        <span
+          className={`rp-state ${
+            isDirty
+              ? "pending"
+              : saved
+              ? "saved"
+              : "pending"
+          }`}
+        >
+          {isDirty
+            ? "저장되지 않은 변경 사항"
+            : saved
+            ? "✓ 설정 완료"
+            : "설정 필요"}
+        </span>
+      </header>
+
+      <div className="rp-info">
+        <div className="rp-info-icon">ⓘ</div>
+
+        <div>
+          <strong>졸업 요건 설정 안내</strong>
+
+          <p>
+            대학, 학과 및 입학 연도에 따라 졸업 요건이
+            다를 수 있습니다. 반드시 소속 대학의 공식
+            졸업 기준을 확인한 후 입력해 주세요.
+          </p>
+        </div>
+      </div>
 
       {requirement.error && (
-        <p style={{ color: "crimson" }}>
+        <div className="rp-alert error" role="alert">
           {requirement.error === "unavailable"
             ? "이 환경에서는 데이터가 저장되지 않습니다."
             : requirement.error === "corrupted"
             ? "데이터를 읽을 수 없습니다."
             : "저장 공간이 부족합니다."}
-        </p>
+        </div>
       )}
 
-      <form
-        onSubmit={handleSubmit}
-        noValidate
-        style={{
-          display: "grid",
-          gap: 16,
-          maxWidth: 480,
-        }}
-      >
-        <h3>총 졸업 학점</h3>
-
-        <div style={fieldStyle}>
-          <label>총 졸업 필요 학점</label>
-
-          <input
-            type="text"
-            inputMode="decimal"
-            placeholder="예: 130"
-            value={totalCredits}
-            onChange={(e) => {
-              setTotalCredits(e.target.value);
-              setMessage("");
-            }}
-          />
-
-          {errors.totalCredits && (
-            <div style={errorStyle}>
-              {errors.totalCredits}
-            </div>
-          )}
+      {settings.error && (
+        <div className="rp-alert error" role="alert">
+          성적 체계 설정을 불러오지 못했습니다.
         </div>
+      )}
 
-        <h3>이수 구분별 필요 학점</h3>
+      <div className="rp-summary">
 
-        {categories.map((c) => (
-          <div key={c.id} style={fieldStyle}>
-            <label>{c.name}</label>
-
-            <input
-              type="text"
-              inputMode="decimal"
-              value={categoryCredits[c.id] ?? ""}
-              onChange={(e) =>
-                changeCategory(c.id, e.target.value)
-              }
-            />
-
-            {errors[c.id] && (
-              <div style={errorStyle}>
-                {errors[c.id]}
-              </div>
-            )}
+        <div className="rp-card rp-metric">
+          <div className="rp-metric-label">
+            <span className="rp-icon purple">◎</span>
+            총 졸업 필요 학점
           </div>
-        ))}
 
-        <p>
-          구분별 필요 학점 합계:{" "}
-          <strong>{categoryTotal}학점</strong>
-        </p>
+          <div className="rp-number">
+            {validTotal ? total : "-"}
+            <small>학점</small>
+          </div>
 
-        {Number(totalCredits) > 0 &&
-          categoryTotal > Number(totalCredits) && (
-            <p style={{ color: "#b45309" }}>
-              구분별 필요 학점 합계가 총 졸업 학점을
-              초과합니다. 입력한 요건을 확인해 주세요.
-            </p>
-          )}
-
-        <h3>추가 졸업 요건</h3>
-
-        <div style={fieldStyle}>
-          <label>최저 평균 평점 (선택)</label>
-
-          <input
-            type="text"
-            inputMode="decimal"
-            placeholder={`0 ~ ${scale}`}
-            value={minGpa}
-            onChange={(e) => {
-              setMinGpa(e.target.value);
-              setMessage("");
-            }}
-          />
-
-          {errors.minGpa && (
-            <div style={errorStyle}>
-              {errors.minGpa}
-            </div>
-          )}
+          <p>졸업을 위해 취득해야 하는 학점</p>
         </div>
 
-        <div style={fieldStyle}>
-          <label>필수 자격증 개수 (선택)</label>
+        <div className="rp-card rp-metric">
+          <div className="rp-metric-label">
+            <span className="rp-icon blue">▤</span>
+            구분별 필요 학점 합계
+          </div>
 
-          <input
-            type="text"
-            inputMode="numeric"
-            placeholder="예: 1"
-            value={requiredCertCount}
-            onChange={(e) => {
-              setRequiredCertCount(e.target.value);
-              setMessage("");
-            }}
-          />
+          <div className="rp-number">
+            {categoryTotal}
+            <small>학점</small>
+          </div>
 
-          {errors.requiredCertCount && (
-            <div style={errorStyle}>
-              {errors.requiredCertCount}
-            </div>
-          )}
+          <p>이수 구분별 최소 필요 학점 합계</p>
         </div>
 
-        <div style={fieldStyle}>
-          <label>필수 채플 이수 학기 수 (선택)</label>
+        <div className="rp-card rp-metric">
+          <div className="rp-metric-label">
+            <span className="rp-icon green">↗</span>
+            적용 성적 체계
+          </div>
 
-          <input
-            type="text"
-            inputMode="numeric"
-            placeholder="예: 4"
-            value={requiredChapelSemesters}
-            onChange={(e) => {
-              setRequiredChapelSemesters(e.target.value);
-              setMessage("");
-            }}
-          />
+          <div className="rp-number">
+            {scale.toFixed(1)}
+            <small>만점</small>
+          </div>
 
-          {errors.requiredChapelSemesters && (
-            <div style={errorStyle}>
-              {errors.requiredChapelSemesters}
-            </div>
-          )}
-
-          <small style={{ color: "#666" }}>
-            채플 이수가 필요한 대학은 필수 이수 학기 수를
-            입력해 주세요. 해당하지 않는 경우 0을 입력하거나
-            비워 두세요.
-          </small>
+          <p>
+            {GRADE_SCALE_LABELS[settings.value.gradeScale]}
+          </p>
         </div>
 
-        <button type="submit">
-          졸업 요건 저장
-        </button>
+      </div>
+
+      <form onSubmit={handleSubmit} noValidate>
+
+        <div className="rp-main-grid">
+
+          <div className="rp-left">
+
+            <section className="rp-card">
+              <div className="rp-section-heading">
+                <span className="rp-step">01</span>
+
+                <div>
+                  <h3>총 졸업 학점</h3>
+                  <p>졸업에 필요한 전체 학점을 설정합니다.</p>
+                </div>
+              </div>
+
+              <div className="rp-field">
+                <label htmlFor="total-credits">
+                  총 졸업 필요 학점 <span>*</span>
+                </label>
+
+                <div className="rp-input-unit">
+                  <input
+                    id="total-credits"
+                    type="text"
+                    inputMode="decimal"
+                    placeholder="예: 130"
+                    value={totalCredits}
+                    onChange={(e) => {
+                      setTotalCredits(e.target.value);
+                      clearMessage();
+                    }}
+                  />
+                  <span>학점</span>
+                </div>
+
+                {errors.totalCredits && (
+                  <small className="rp-field-error">
+                    {errors.totalCredits}
+                  </small>
+                )}
+
+                <small className="rp-hint">
+                  대학에서 요구하는 총 졸업 학점을 입력하세요.
+                </small>
+              </div>
+            </section>
+
+            <section className="rp-card">
+
+              <div className="rp-section-heading">
+                <span className="rp-step">02</span>
+
+                <div>
+                  <h3>이수 구분별 필요 학점</h3>
+                  <p>
+                    전공 및 교양 등 구분별 최소 이수 학점을
+                    설정합니다.
+                  </p>
+                </div>
+              </div>
+
+              <div className="rp-category-grid">
+                {categories.map((c, index) => (
+                  <div className="rp-field" key={c.id}>
+
+                    <label htmlFor={`category-${c.id}`}>
+                      <span
+                        className="rp-category-dot"
+                        style={{
+                          background:
+                            categoryColors[
+                              index % categoryColors.length
+                            ],
+                        }}
+                      />
+                      {c.name}
+                    </label>
+
+                    <div className="rp-input-unit">
+                      <input
+                        id={`category-${c.id}`}
+                        type="text"
+                        inputMode="decimal"
+                        value={categoryCredits[c.id] ?? ""}
+                        onChange={(e) =>
+                          changeCategory(c.id, e.target.value)
+                        }
+                      />
+
+                      <span>학점</span>
+                    </div>
+
+                    {errors[c.id] && (
+                      <small className="rp-field-error">
+                        {errors[c.id]}
+                      </small>
+                    )}
+
+                  </div>
+                ))}
+              </div>
+
+              <div className="rp-total-line">
+                <span>구분별 필요 학점 합계</span>
+                <strong>{categoryTotal}학점</strong>
+              </div>
+
+              {validTotal && categoryTotal > total && (
+                <div className="rp-alert warning">
+                  구분별 필요 학점 합계가 총 졸업 학점을
+                  초과합니다. 입력한 요건을 확인해 주세요.
+                </div>
+              )}
+
+            </section>
+
+            <section className="rp-card">
+
+              <div className="rp-section-heading">
+                <span className="rp-step">03</span>
+
+                <div>
+                  <h3>추가 졸업 요건</h3>
+                  <p>
+                    해당하는 조건만 입력해 주세요.
+                  </p>
+                </div>
+              </div>
+
+              <div className="rp-extra-grid">
+
+                <div className="rp-extra-field">
+
+                  <span className="rp-icon purple">↗</span>
+
+                  <div className="rp-field">
+                    <label htmlFor="min-gpa">
+                      최저 평균 평점
+                      <small>선택</small>
+                    </label>
+
+                    <div className="rp-input-unit">
+                      <input
+                        id="min-gpa"
+                        type="text"
+                        inputMode="decimal"
+                        placeholder={`0 ~ ${scale}`}
+                        value={minGpa}
+                        onChange={(e) => {
+                          setMinGpa(e.target.value);
+                          clearMessage();
+                        }}
+                      />
+                      <span>점</span>
+                    </div>
+
+                    {errors.minGpa && (
+                      <small className="rp-field-error">
+                        {errors.minGpa}
+                      </small>
+                    )}
+
+                    <small className="rp-hint">
+                      졸업에 필요한 최소 평균 평점
+                    </small>
+                  </div>
+                </div>
+
+                <div className="rp-extra-field">
+
+                  <span className="rp-icon orange">◇</span>
+
+                  <div className="rp-field">
+                    <label htmlFor="cert-count">
+                      필수 자격증 개수
+                      <small>선택</small>
+                    </label>
+
+                    <div className="rp-input-unit">
+                      <input
+                        id="cert-count"
+                        type="text"
+                        inputMode="numeric"
+                        placeholder="예: 2"
+                        value={requiredCertCount}
+                        onChange={(e) => {
+                          setRequiredCertCount(e.target.value);
+                          clearMessage();
+                        }}
+                      />
+                      <span>개</span>
+                    </div>
+
+                    {errors.requiredCertCount && (
+                      <small className="rp-field-error">
+                        {errors.requiredCertCount}
+                      </small>
+                    )}
+
+                    <small className="rp-hint">
+                      졸업 전 취득해야 하는 자격증 개수
+                    </small>
+                  </div>
+                </div>
+
+                <div className="rp-extra-field">
+
+                  <span className="rp-icon green">✓</span>
+
+                  <div className="rp-field">
+                    <label htmlFor="chapel-count">
+                      필수 채플 이수 학기 수
+                      <small>선택</small>
+                    </label>
+
+                    <div className="rp-input-unit">
+                      <input
+                        id="chapel-count"
+                        type="text"
+                        inputMode="numeric"
+                        placeholder="예: 4"
+                        value={requiredChapelSemesters}
+                        onChange={(e) => {
+                          setRequiredChapelSemesters(
+                            e.target.value
+                          );
+                          clearMessage();
+                        }}
+                      />
+                      <span>학기</span>
+                    </div>
+
+                    {errors.requiredChapelSemesters && (
+                      <small className="rp-field-error">
+                        {errors.requiredChapelSemesters}
+                      </small>
+                    )}
+
+                    <small className="rp-hint">
+                      해당하지 않는 경우 0을 입력하거나
+                      비워 두세요.
+                    </small>
+                  </div>
+                </div>
+
+              </div>
+
+            </section>
+
+          </div>
+
+          <aside className="rp-right">
+
+            <section className="rp-card rp-preview">
+
+              <div className="rp-section-heading">
+                <div>
+                  <span className="rp-eyebrow">
+                    LIVE PREVIEW
+                  </span>
+
+                  <h3>졸업 요건 미리보기</h3>
+
+                  <p>입력한 설정이 실시간으로 반영됩니다.</p>
+                </div>
+              </div>
+
+              <div className="rp-ring-container">
+
+                <div
+                  className="rp-ring"
+                  style={{
+                    background: `conic-gradient(
+                      #6366f1 0% ${allocationPercent}%,
+                      #eef2f7 ${allocationPercent}% 100%
+                    )`,
+                  }}
+                >
+                  <div className="rp-ring-inner">
+                    <strong>{allocationPercent}%</strong>
+                    <span>학점 배분 비율</span>
+                  </div>
+                </div>
+
+                <p>
+                  {categoryTotal} / {validTotal ? total : 0}학점
+                </p>
+
+              </div>
+
+              <div className="rp-allocation">
+
+                {categories.map((c, index) => {
+                  const raw = Number(categoryCredits[c.id]);
+
+                  const value =
+                    Number.isFinite(raw) && raw >= 0
+                      ? raw
+                      : 0;
+
+                  const percent = validTotal
+                    ? Math.min(100, value / total * 100)
+                    : 0;
+
+                  const color =
+                    categoryColors[
+                      index % categoryColors.length
+                    ];
+
+                  return (
+                    <div className="rp-allocation-item" key={c.id}>
+
+                      <div className="rp-between">
+                        <span>
+                          <i style={{ background: color }} />
+                          {c.name}
+                        </span>
+
+                        <strong>{value}학점</strong>
+                      </div>
+
+                      <div className="rp-track">
+                        <div
+                          style={{
+                            width: `${percent}%`,
+                            background: color,
+                          }}
+                        />
+                      </div>
+
+                    </div>
+                  );
+                })}
+
+              </div>
+
+              <div className="rp-difference">
+
+                <span>
+                  {!validTotal
+                    ? "총 졸업 학점 설정 필요"
+                    : difference < 0
+                    ? "총 졸업 학점 초과"
+                    : "구분별 최소 학점 합계와의 차이"}
+                </span>
+
+                <strong
+                  style={{
+                    color:
+                      difference < 0
+                        ? "#dc2626"
+                        : "#4f46e5",
+                  }}
+                >
+                  {validTotal
+                    ? `${Math.abs(difference)}학점`
+                    : "-"}
+                </strong>
+
+              </div>
+
+              <p className="rp-preview-note">
+                ※ 학점 배분 비율은 졸업 달성률이 아니라
+                설정한 필요 학점의 구성 비율입니다.
+              </p>
+
+            </section>
+
+            <section className="rp-card">
+
+              <div className="rp-section-heading">
+                <div>
+                  <h3>추가 요건 요약</h3>
+                  <p>졸업 판정에 적용할 추가 조건입니다.</p>
+                </div>
+              </div>
+
+              <div className="rp-detail-row">
+                <span>최저 평균 평점</span>
+                <strong>
+                  {minGpa.trim()
+                    ? `${minGpa} / ${scale}`
+                    : "미설정"}
+                </strong>
+              </div>
+
+              <div className="rp-detail-row">
+                <span>필수 자격증</span>
+                <strong>
+                  {requiredCertCount.trim()
+                    ? `${requiredCertCount}개`
+                    : "미설정"}
+                </strong>
+              </div>
+
+              <div className="rp-detail-row">
+                <span>필수 채플</span>
+                <strong>
+                  {requiredChapelSemesters.trim()
+                    ? `${requiredChapelSemesters}학기`
+                    : "미설정"}
+                </strong>
+              </div>
+
+            </section>
+
+          </aside>
+
+        </div>
 
         {message && (
-          <p
+          <div
+            className={`rp-alert ${
+              isError ? "error" : "success"
+            }`}
             role="status"
-            style={{
-              color: requirement.error
-                ? "crimson"
-                : "green",
-            }}
           >
             {message}
-          </p>
+          </div>
         )}
 
-        <p style={{ fontSize: 13, color: "#666" }}>
-          ※ 졸업 요건은 대학 및 학과별로 다를 수 있습니다.
-          반드시 소속 대학의 공식 졸업 요건을 확인해 주세요.
-        </p>
+        <div className="rp-save-bar">
+
+          <div>
+            <strong>졸업 요건 설정 저장</strong>
+
+            <p>
+              저장한 기준은 대시보드와 졸업 현황에
+              자동으로 반영됩니다.
+            </p>
+          </div>
+
+          <div className="rp-save-actions">
+
+            <button
+              type="button"
+              className="rp-secondary"
+              onClick={handleReset}
+            >
+              변경 취소
+            </button>
+
+            <button
+              type="submit"
+              className="rp-primary"
+            >
+              ✓ 졸업 요건 저장
+            </button>
+
+          </div>
+
+        </div>
+
       </form>
+
     </div>
   );
 }
