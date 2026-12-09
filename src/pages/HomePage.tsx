@@ -14,6 +14,7 @@ import {
 } from "../utils/graduation";
 import { calcCertification } from "../utils/certification";
 import { todayKST, diffDays } from "../utils/date";
+
 import type {
   Course,
   Requirement,
@@ -24,6 +25,7 @@ import type {
   CertificationData,
   Term,
 } from "../types";
+
 import "./HomePage.css";
 
 const TERM_ORDER: Term[] = [
@@ -31,6 +33,108 @@ const TERM_ORDER: Term[] = [
   "여름",
   "2학기",
   "겨울",
+];
+
+const ICONS: Record<string, string> = {
+  chart:
+    "M3 3v18h18 M7 14l4-4 4 3 6-8",
+  graduation:
+    "M2 9l10-5 10 5-10 5z M6 11v7c4 3 8 3 12 0v-7 M22 9v7",
+  award:
+    "M12 16a7 7 0 1 0 0-14 7 7 0 0 0 0 14z M8 15l-2 7 6-3 6 3-2-7 M9 9l2 2 4-4",
+  calendar:
+    "M3 5h18v16H3z M8 2v6 M16 2v6 M3 10h18 M7 14h2 M12 14h2 M7 18h2",
+  book:
+    "M4 3h16v18H6a2 2 0 0 1-2-2z M4 17h16 M8 7h8 M8 11h6",
+  target:
+    "M12 22a10 10 0 1 0 0-20 10 10 0 0 0 0 20z M12 18a6 6 0 1 0 0-12 6 6 0 0 0 0 12z M12 14a2 2 0 1 0 0-4 2 2 0 0 0 0 4z",
+  clipboard:
+    "M9 3H5v18h14V3h-4 M9 2h6v4H9z M8 11l2 2 5-5 M8 17h8",
+  check:
+    "M5 12l4 4L19 6",
+  clock:
+    "M12 22a10 10 0 1 0 0-20 10 10 0 0 0 0 20z M12 6v6l4 2",
+  settings:
+    "M12 8a4 4 0 1 0 0 8 4 4 0 0 0 0-8z M9 2h6l1 3 3 1 3 5-2 3v4l-5 3-3-1-3 1-5-3v-4l-2-3 3-5 3-1z",
+  compass:
+    "M12 22a10 10 0 1 0 0-20 10 10 0 0 0 0 20z M16 8l-3 5-5 3 3-5z",
+  arrow:
+    "M4 12h16 M14 6l6 6-6 6",
+};
+
+function Icon({
+  name,
+  size = 20,
+}: {
+  name: string;
+  size?: number;
+}) {
+  return (
+    <svg
+      width={size}
+      height={size}
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="1.7"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      aria-hidden="true"
+    >
+      <path d={ICONS[name] ?? ICONS.compass} />
+    </svg>
+  );
+}
+
+const SHORTCUTS = [
+  {
+    path: "/courses",
+    icon: "book",
+    title: "이수 과목",
+    description: "수강 과목과 성적 관리",
+  },
+  {
+    path: "/requirements",
+    icon: "clipboard",
+    title: "졸업 요건 설정",
+    description: "나의 졸업 기준 설정",
+  },
+  {
+    path: "/status",
+    icon: "graduation",
+    title: "졸업 현황",
+    description: "졸업 조건 충족 여부 확인",
+  },
+  {
+    path: "/goal",
+    icon: "target",
+    title: "목표 성적",
+    description: "목표 달성 필요 평점 계산",
+  },
+  {
+    path: "/certs",
+    icon: "award",
+    title: "자격증",
+    description: "취득 자격증과 시험일 관리",
+  },
+  {
+    path: "/certification",
+    icon: "check",
+    title: "졸업인증제",
+    description: "인증 활동 및 점수 관리",
+  },
+  {
+    path: "/calendar",
+    icon: "calendar",
+    title: "캘린더·일정",
+    description: "시험과 과제 일정 관리",
+  },
+  {
+    path: "/settings",
+    icon: "settings",
+    title: "설정·데이터",
+    description: "성적 체계 및 데이터 설정",
+  },
 ];
 
 const SCHEDULE_LABELS = {
@@ -42,59 +146,8 @@ const SCHEDULE_LABELS = {
 const SCHEDULE_COLORS = {
   exam: "#9333ea",
   assignment: "#2563eb",
-  other: "#16a34a",
+  other: "#059669",
 };
-
-const SHORTCUTS = [
-  {
-    path: "/courses",
-    icon: "📚",
-    title: "이수 과목",
-    description: "수강 과목과 성적 관리",
-  },
-  {
-    path: "/requirements",
-    icon: "📋",
-    title: "졸업 요건 설정",
-    description: "나의 졸업 기준 설정",
-  },
-  {
-    path: "/status",
-    icon: "🎓",
-    title: "졸업 현황",
-    description: "졸업 조건 충족 여부 확인",
-  },
-  {
-    path: "/goal",
-    icon: "🎯",
-    title: "목표 성적",
-    description: "목표 달성에 필요한 평점 계산",
-  },
-  {
-    path: "/certs",
-    icon: "🏅",
-    title: "자격증",
-    description: "취득 자격증과 시험일 관리",
-  },
-  {
-    path: "/certification",
-    icon: "🏆",
-    title: "졸업인증제",
-    description: "인증 활동 및 점수 관리",
-  },
-  {
-    path: "/calendar",
-    icon: "📅",
-    title: "캘린더·일정",
-    description: "시험과 과제 일정 관리",
-  },
-  {
-    path: "/settings",
-    icon: "⚙️",
-    title: "설정·데이터",
-    description: "성적 체계 및 데이터 설정",
-  },
-];
 
 function ProgressBar({
   value,
@@ -103,15 +156,77 @@ function ProgressBar({
   value: number;
   color?: string;
 }) {
+  const percent = Math.max(0, Math.min(100, value));
+
   return (
-    <div className="gc-progress-track">
+    <div
+      className="gc-progress-track"
+      role="progressbar"
+      aria-label="진행률"
+      aria-valuenow={percent}
+      aria-valuemin={0}
+      aria-valuemax={100}
+    >
       <div
         className="gc-progress-fill"
         style={{
-          width: `${Math.max(0, Math.min(100, value))}%`,
+          width: `${percent}%`,
           backgroundColor: color,
         }}
       />
+    </div>
+  );
+}
+
+function RequirementProgress({
+  title,
+  current,
+  required,
+  unit,
+  color = "#6366f1",
+}: {
+  title: string;
+  current: number;
+  required: number;
+  unit: string;
+  color?: string;
+}) {
+  const progress = calcProgress(current, required);
+
+  return (
+    <div className="gc-category">
+      <div className="gc-between">
+        <strong>{title}</strong>
+        <span>
+          {current} / {required}
+          {unit}
+        </span>
+      </div>
+
+      {progress.applicable && (
+        <ProgressBar
+          value={progress.percent}
+          color={
+            progress.shortage === 0
+              ? "#16a34a"
+              : color
+          }
+        />
+      )}
+
+      <div className="gc-between gc-progress-caption">
+        <span>
+          {!progress.applicable
+            ? "필수 기준 없음"
+            : progress.shortage === 0
+            ? "요건 충족"
+            : `${progress.shortage}${unit} 추가 필요`}
+        </span>
+
+        {progress.applicable && (
+          <strong>{progress.percent}%</strong>
+        )}
+      </div>
     </div>
   );
 }
@@ -131,30 +246,33 @@ export default function HomePage() {
     []
   );
 
-  const requirement = useLocalStorage<Requirement | null>(
-    STORAGE_KEYS.requirement,
-    null
-  );
+  const requirement =
+    useLocalStorage<Requirement | null>(
+      STORAGE_KEYS.requirement,
+      null
+    );
 
   const goal = useLocalStorage<Goal>(
     STORAGE_KEYS.goal,
     {}
   );
 
-  const certificates = useLocalStorage<Certificate[]>(
-    STORAGE_KEYS.certs,
-    []
-  );
+  const certificates =
+    useLocalStorage<Certificate[]>(
+      STORAGE_KEYS.certs,
+      []
+    );
 
   const schedules = useLocalStorage<Schedule[]>(
     STORAGE_KEYS.schedules,
     []
   );
 
-  const settings = useLocalStorage<Settings | null>(
-    STORAGE_KEYS.settings,
-    null
-  );
+  const settings =
+    useLocalStorage<Settings | null>(
+      STORAGE_KEYS.settings,
+      null
+    );
 
   const certification =
     useLocalStorage<CertificationData | null>(
@@ -172,6 +290,13 @@ export default function HomePage() {
     scale
   );
 
+  const targetGpa = goal.value.targetGpa;
+
+  const targetAchieved =
+    currentGpa !== null &&
+    targetGpa !== undefined &&
+    currentGpa >= targetGpa;
+
   const earnedCredits = sumEarnedCredits(
     courses.value
   );
@@ -183,8 +308,6 @@ export default function HomePage() {
     earnedCredits,
     requiredCredits
   );
-
-  const targetGpa = goal.value.targetGpa;
 
   const acquiredCertificates =
     certificates.value.filter(
@@ -202,11 +325,6 @@ export default function HomePage() {
 
   const requiredChapel =
     requirement.value?.requiredChapelSemesters ?? 0;
-
-  const chapelProgress = calcProgress(
-    chapelCount,
-    requiredChapel
-  );
 
   const certificationEnabled =
     certification.value?.requirement.enabled ?? false;
@@ -236,11 +354,14 @@ export default function HomePage() {
       ? "추가 이수 필요"
       : "졸업 요건 확인 필요";
 
-  // 학기별 성적 계산
+  // 학기별 평균 평점 계산
+
   const semesters = Array.from(
     new Map(
       courses.value
-        .filter((course) => course.status === "completed")
+        .filter(
+          (course) => course.status === "completed"
+        )
         .map((course) => [
           `${course.year}-${course.term}`,
           {
@@ -277,6 +398,7 @@ export default function HomePage() {
     );
 
   // 자격증 시험 일정 자동 연동
+
   const certificateSchedules: Schedule[] =
     certificates.value
       .filter(
@@ -320,23 +442,26 @@ export default function HomePage() {
       (item) => item.done
     ).length;
 
-  // 성적 그래프 좌표 계산
+  // 그래프 좌표 계산
+
   const chartWidth = Math.max(
-    640,
-    semesterGpas.length * 110 + 100
+    540,
+    semesterGpas.length * 100 + 100
   );
 
-  const chartHeight = 250;
-  const chartLeft = 48;
-  const chartRight = 35;
-  const chartTop = 25;
-  const chartBottom = 50;
+  const chartHeight = 245;
+  const chartLeft = 44;
+  const chartRight = 50;
+  const chartTop = 28;
+  const chartBottom = 44;
 
   const plotWidth =
     chartWidth - chartLeft - chartRight;
 
   const plotHeight =
     chartHeight - chartTop - chartBottom;
+
+  const baseline = chartTop + plotHeight;
 
   const points = semesterGpas.map(
     (semester, index) => ({
@@ -358,6 +483,18 @@ export default function HomePage() {
     .map((point) => `${point.x},${point.y}`)
     .join(" ");
 
+  const areaPoints =
+    points.length > 1
+      ? `${points[0].x},${baseline} ${linePoints} ${
+          points[points.length - 1].x
+        },${baseline}`
+      : "";
+
+  const validTarget =
+    targetGpa !== undefined &&
+    targetGpa > 0 &&
+    targetGpa <= maxGpa;
+
   const storageError = [
     courses.error,
     requirement.error,
@@ -370,26 +507,83 @@ export default function HomePage() {
 
   return (
     <div className="gc-dashboard">
-      {/* 상단 소개 */}
+
+      {/* 상단 배너 */}
+
       <section className="gc-hero">
-        <div>
+        <div className="gc-hero-content">
           <span className="gc-brand">
-            GRADCOMPASS · 졸업나침반
+            YOUR ACADEMIC JOURNEY
           </span>
 
-          <h1>나의 대학생활, 졸업까지 한눈에</h1>
+          <h1>
+            나의 대학생활, 졸업까지 한눈에
+          </h1>
 
           <p>
             학점부터 성적, 자격증, 졸업인증,
-            일정까지 체계적으로 관리하세요.
+            일정까지 한 곳에서 관리하세요.
           </p>
-
-          <span className="gc-today">
-            📅 {today}
-          </span>
         </div>
 
-        <div className="gc-hero-icon">🎓</div>
+        <div className="gc-hero-art">
+          <svg
+            viewBox="0 0 160 160"
+            fill="none"
+            aria-hidden="true"
+          >
+            <circle
+              cx="80"
+              cy="80"
+              r="69"
+              stroke="white"
+              strokeOpacity=".12"
+            />
+
+            <circle
+              cx="80"
+              cy="80"
+              r="53"
+              fill="white"
+              fillOpacity=".08"
+              stroke="white"
+              strokeOpacity=".25"
+            />
+
+            <circle
+              cx="80"
+              cy="80"
+              r="39"
+              stroke="white"
+              strokeOpacity=".6"
+              strokeWidth="2"
+            />
+
+            <path
+              d="M102 58L89 89L58 102L71 71Z"
+              fill="#c7d2fe"
+            />
+
+            <path
+              d="M102 58L89 89L71 71Z"
+              fill="white"
+            />
+
+            <circle
+              cx="80"
+              cy="80"
+              r="4"
+              fill="#4f46e5"
+            />
+
+            <path
+              d="M80 34V42M80 118V126M34 80H42M118 80H126"
+              stroke="white"
+              strokeWidth="2"
+              strokeLinecap="round"
+            />
+          </svg>
+        </div>
       </section>
 
       {storageError && (
@@ -410,10 +604,15 @@ export default function HomePage() {
       )}
 
       {/* 핵심 지표 */}
+
       <div className="gc-summary-grid">
-        <section className="gc-card">
-          <div className="gc-card-label">
-            📊 현재 평균 평점
+
+        <section className="gc-card gc-metric">
+          <div className="gc-metric-heading">
+            <div className="gc-icon-box purple">
+              <Icon name="chart" />
+            </div>
+            <span>현재 평균 평점</span>
           </div>
 
           <div className="gc-big-number">
@@ -431,21 +630,42 @@ export default function HomePage() {
             }
           />
 
-          <p className="gc-muted">
-            목표 평점:{" "}
-            {targetGpa === undefined
-              ? "미설정"
-              : targetGpa.toFixed(2)}
-          </p>
+          <div className="gc-metric-detail">
+            <span>
+              목표:{" "}
+              {targetGpa === undefined
+                ? "미설정"
+                : targetGpa.toFixed(2)}
+            </span>
+
+            {targetGpa !== undefined &&
+              currentGpa !== null && (
+                <span
+                  className={`gc-pill ${
+                    targetAchieved
+                      ? "gc-pill-success"
+                      : "gc-pill-neutral"
+                  }`}
+                >
+                  {targetAchieved
+                    ? "현재 목표 충족"
+                    : "목표 진행 중"}
+                </span>
+              )}
+          </div>
 
           <Link className="gc-link" to="/goal">
-            목표 성적 관리 →
+            목표 성적 관리
+            <Icon name="arrow" size={14} />
           </Link>
         </section>
 
-        <section className="gc-card">
-          <div className="gc-card-label">
-            🎓 졸업 학점 충족률
+        <section className="gc-card gc-metric">
+          <div className="gc-metric-heading">
+            <div className="gc-icon-box blue">
+              <Icon name="graduation" />
+            </div>
+            <span>졸업 학점 충족률</span>
           </div>
 
           <div className="gc-big-number">
@@ -465,13 +685,17 @@ export default function HomePage() {
           </p>
 
           <Link className="gc-link" to="/status">
-            졸업 현황 확인 →
+            졸업 현황 확인
+            <Icon name="arrow" size={14} />
           </Link>
         </section>
 
-        <section className="gc-card">
-          <div className="gc-card-label">
-            🏅 취득 자격증
+        <section className="gc-card gc-metric">
+          <div className="gc-metric-heading">
+            <div className="gc-icon-box orange">
+              <Icon name="award" />
+            </div>
+            <span>취득 자격증</span>
           </div>
 
           <div className="gc-big-number">
@@ -480,24 +704,27 @@ export default function HomePage() {
           </div>
 
           <p className="gc-muted">
-            준비 중인 자격증{" "}
-            {preparingCertificates.length}개
+            준비 중 {preparingCertificates.length}개
           </p>
 
           <p className="gc-muted">
-            목표 취득 개수:{" "}
+            목표 취득:{" "}
             {requirement.value?.requiredCertCount ??
               "미설정"}
           </p>
 
           <Link className="gc-link" to="/certs">
-            자격증 관리 →
+            자격증 관리
+            <Icon name="arrow" size={14} />
           </Link>
         </section>
 
-        <section className="gc-card">
-          <div className="gc-card-label">
-            📅 다가오는 일정
+        <section className="gc-card gc-metric">
+          <div className="gc-metric-heading">
+            <div className="gc-icon-box green">
+              <Icon name="calendar" />
+            </div>
+            <span>다가오는 일정</span>
           </div>
 
           <div className="gc-big-number">
@@ -516,112 +743,162 @@ export default function HomePage() {
                 : "gc-muted"
             }
           >
-            기한이 지난 미완료 일정 {overdueCount}개
+            기한 지난 일정 {overdueCount}개
           </p>
 
           <Link className="gc-link" to="/calendar">
-            일정 관리 →
+            일정 관리
+            <Icon name="arrow" size={14} />
           </Link>
         </section>
       </div>
 
       {/* 졸업 가능 여부 */}
+
       <section
-        className={`gc-card gc-status-${graduationStatus}`}
+        className={`gc-status-banner gc-status-${graduationStatus}`}
       >
-        <div className="gc-section-heading">
-          <div>
-            <div className="gc-card-label">
-              졸업 가능 여부
-            </div>
-
-            <h2>{graduationLabel}</h2>
-
-            <p className="gc-muted">
-              등록된 이수 과목과 졸업 요건을
-              기준으로 계산한 결과입니다.
-            </p>
-          </div>
-
-          <Link
-            className="gc-button"
-            to="/status"
-          >
-            상세 현황 보기 →
-          </Link>
+        <div className="gc-status-icon">
+          <Icon
+            name={
+              graduationStatus === "eligible"
+                ? "check"
+                : "graduation"
+            }
+            size={25}
+          />
         </div>
+
+        <div className="gc-status-content">
+          <span>나의 졸업 가능 여부</span>
+          <h2>{graduationLabel}</h2>
+
+          <p>
+            등록된 이수 과목과 졸업 요건을
+            기준으로 계산한 결과입니다.
+          </p>
+        </div>
+
+        <Link className="gc-button" to="/status">
+          상세 현황 보기
+          <Icon name="arrow" size={15} />
+        </Link>
       </section>
 
-      {/* 성적 그래프 */}
-      <section className="gc-card">
-        <div className="gc-section-heading">
-          <div>
-            <h2>학기별 평균 평점 변화</h2>
-            <p className="gc-muted">
-              학기별 성적과 목표 평점을 비교해 보세요.
-            </p>
-          </div>
+      {/* 그래프와 학점 현황 */}
 
-          <Link className="gc-link" to="/courses">
-            성적 관리 →
-          </Link>
-        </div>
+      <div className="gc-analysis-grid">
 
-        {points.length === 0 ? (
-          <div className="gc-empty">
-            <span>📈</span>
-            <p>아직 등록된 성적이 없습니다.</p>
-            <Link to="/courses">
-              이수 과목 등록하기 →
+        <section className="gc-card">
+          <div className="gc-section-heading">
+            <div>
+              <h2>학기별 평균 평점</h2>
+              <p className="gc-muted">
+                나의 성적 변화와 목표 평점
+              </p>
+            </div>
+
+            <Link className="gc-link" to="/courses">
+              성적 관리 →
             </Link>
           </div>
-        ) : (
-          <div className="gc-chart-scroll">
-            <svg
-              viewBox={`0 0 ${chartWidth} ${chartHeight}`}
-              style={{
-                width: "100%",
-                minWidth: chartWidth,
-              }}
-              role="img"
-              aria-label="학기별 평균 평점 변화 그래프"
-            >
-              {[0, 1, 2, 3, 4].map((index) => {
-                const value =
-                  maxGpa - (index * maxGpa) / 4;
 
-                const y =
-                  chartTop +
-                  (index / 4) * plotHeight;
+          {points.length === 0 ? (
+            <div className="gc-empty">
+              <Icon name="chart" size={36} />
+              <p>아직 등록된 성적이 없습니다.</p>
+              <Link to="/courses">
+                이수 과목 등록하기 →
+              </Link>
+            </div>
+          ) : (
+            <>
+              <div className="gc-chart-legend">
+                <span>
+                  <i className="gc-legend-line" />
+                  학기별 평점
+                </span>
 
-                return (
-                  <g key={index}>
-                    <line
-                      x1={chartLeft}
-                      x2={chartWidth - chartRight}
-                      y1={y}
-                      y2={y}
-                      stroke="#e2e8f0"
-                      strokeDasharray="4 4"
-                    />
+                {validTarget && (
+                  <span>
+                    <i className="gc-legend-target" />
+                    목표 {targetGpa.toFixed(2)}
+                  </span>
+                )}
+              </div>
 
-                    <text
-                      x={chartLeft - 10}
-                      y={y + 4}
-                      textAnchor="end"
-                      fontSize="12"
-                      fill="#64748b"
+              <div className="gc-chart-scroll">
+                <svg
+                  viewBox={`0 0 ${chartWidth} ${chartHeight}`}
+                  style={{
+                    width: "100%",
+                    minWidth: chartWidth,
+                  }}
+                  role="img"
+                  aria-label="학기별 평균 평점 변화 그래프"
+                >
+                  <defs>
+                    <linearGradient
+                      id="gc-chart-gradient"
+                      x1="0"
+                      y1="0"
+                      x2="0"
+                      y2="1"
                     >
-                      {value.toFixed(1)}
-                    </text>
-                  </g>
-                );
-              })}
+                      <stop
+                        offset="0%"
+                        stopColor="#6366f1"
+                        stopOpacity=".2"
+                      />
+                      <stop
+                        offset="100%"
+                        stopColor="#6366f1"
+                        stopOpacity=".01"
+                      />
+                    </linearGradient>
+                  </defs>
 
-              {targetGpa !== undefined &&
-                targetGpa > 0 &&
-                targetGpa <= maxGpa && (
-                  <g>
+                  {[0, 1, 2, 3, 4].map((index) => {
+                    const value =
+                      maxGpa -
+                      (index * maxGpa) / 4;
+
+                    const y =
+                      chartTop +
+                      (index / 4) * plotHeight;
+
+                    return (
+                      <g key={index}>
+                        <line
+                          x1={chartLeft}
+                          x2={chartWidth - chartRight}
+                          y1={y}
+                          y2={y}
+                          stroke="#e2e8f0"
+                          strokeDasharray="4 4"
+                        />
+
+                        <text
+                          x={chartLeft - 10}
+                          y={y + 4}
+                          textAnchor="end"
+                          fontSize="11"
+                          fill="#94a3b8"
+                        >
+                          {value.toFixed(1)}
+                        </text>
+                      </g>
+                    );
+                  })}
+
+                  {areaPoints && (
+                    <polygon
+                      points={areaPoints}
+                      fill="url(#gc-chart-gradient)"
+                    />
+                  )}
+
+                  {validTarget && (
                     <line
                       x1={chartLeft}
                       x2={chartWidth - chartRight}
@@ -636,80 +913,71 @@ export default function HomePage() {
                           plotHeight
                       }
                       stroke="#f59e0b"
-                      strokeWidth="2"
-                      strokeDasharray="7 5"
+                      strokeWidth="1.8"
+                      strokeDasharray="6 5"
                     />
-                  </g>
-                )}
+                  )}
 
-              {points.length > 1 && (
-                <polyline
-                  points={linePoints}
-                  fill="none"
-                  stroke="#6366f1"
-                  strokeWidth="3"
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                />
-              )}
+                  {points.length > 1 && (
+                    <polyline
+                      points={linePoints}
+                      fill="none"
+                      stroke="#6366f1"
+                      strokeWidth="3"
+                      strokeLinecap="round"
+                      strokeLinejoin="round"
+                    />
+                  )}
 
-              {points.map((point) => (
-                <g
-                  key={`${point.year}-${point.term}`}
-                >
-                  <circle
-                    cx={point.x}
-                    cy={point.y}
-                    r="6"
-                    fill="#6366f1"
-                    stroke="#ffffff"
-                    strokeWidth="2"
-                  />
+                  {points.map((point) => (
+                    <g
+                      key={`${point.year}-${point.term}`}
+                    >
+                      <circle
+                        cx={point.x}
+                        cy={point.y}
+                        r="5.5"
+                        fill="#6366f1"
+                        stroke="white"
+                        strokeWidth="2"
+                      />
 
-                  <text
-                    x={point.x}
-                    y={point.y - 12}
-                    textAnchor="middle"
-                    fill="#4338ca"
-                    fontSize="13"
-                    fontWeight="bold"
-                  >
-                    {point.gpa.toFixed(2)}
-                  </text>
+                      <text
+                        x={point.x}
+                        y={point.y - 13}
+                        textAnchor="middle"
+                        fill="#4338ca"
+                        fontSize="12"
+                        fontWeight="bold"
+                      >
+                        {point.gpa.toFixed(2)}
+                      </text>
 
-                  <text
-                    x={point.x}
-                    y={chartHeight - 20}
-                    textAnchor="middle"
-                    fill="#64748b"
-                    fontSize="12"
-                  >
-                    {point.year} {point.term}
-                  </text>
-                </g>
-              ))}
-            </svg>
+                      <text
+                        x={point.x}
+                        y={chartHeight - 16}
+                        textAnchor="middle"
+                        fill="#64748b"
+                        fontSize="11"
+                      >
+                        {point.year} {point.term}
+                      </text>
+                    </g>
+                  ))}
+                </svg>
+              </div>
+            </>
+          )}
+        </section>
 
-            <div className="gc-chart-legend">
-              <span style={{ color: "#6366f1" }}>
-                ● 학기별 평균 평점
-              </span>
-
-              {targetGpa !== undefined && (
-                <span style={{ color: "#d97706" }}>
-                  ┄ 목표 평점 {targetGpa.toFixed(2)}
-                </span>
-              )}
-            </div>
-          </div>
-        )}
-      </section>
-
-      <div className="gc-two-columns">
-        {/* 구분별 학점 */}
         <section className="gc-card">
           <div className="gc-section-heading">
-            <h2>구분별 학점 이수 현황</h2>
+            <div>
+              <h2>구분별 학점 이수 현황</h2>
+              <p className="gc-muted">
+                영역별 졸업 학점 진행률
+              </p>
+            </div>
 
             <Link className="gc-link" to="/status">
               상세 보기 →
@@ -725,254 +993,247 @@ export default function HomePage() {
             </div>
           ) : (
             requirement.value.categories.map(
-              (category) => {
-                const earned = sumEarnedCredits(
-                  courses.value,
-                  category.id
-                );
-
-                const progress = calcProgress(
-                  earned,
-                  category.requiredCredits
-                );
-
-                return (
-                  <div
-                    className="gc-category"
-                    key={category.id}
-                  >
-                    <div className="gc-between">
-                      <strong>{category.name}</strong>
-
-                      <span>
-                        {earned} /{" "}
-                        {category.requiredCredits}학점
-                      </span>
-                    </div>
-
-                    <ProgressBar
-                      value={progress.percent}
-                      color={
-                        progress.applicable &&
-                        progress.shortage === 0
-                          ? "#16a34a"
-                          : "#6366f1"
-                      }
-                    />
-
-                    <p className="gc-muted">
-                      {!progress.applicable
-                        ? "필수 이수 기준 없음"
-                        : progress.shortage === 0
-                        ? "이수 요건 충족"
-                        : `${progress.shortage}학점 추가 이수 필요`}
-                    </p>
-                  </div>
-                );
-              }
+              (category) => (
+                <RequirementProgress
+                  key={category.id}
+                  title={category.name}
+                  current={sumEarnedCredits(
+                    courses.value,
+                    category.id
+                  )}
+                  required={category.requiredCredits}
+                  unit="학점"
+                />
+              )
             )
           )}
         </section>
+      </div>
 
-        {/* 채플 및 졸업인증 */}
+      {/* 추가 졸업 요건 및 일정 */}
+
+      <div className="gc-two-columns">
+
         <section className="gc-card">
-          <h2>추가 졸업 요건</h2>
-
-          <div className="gc-category">
-            <div className="gc-between">
-              <strong>채플 이수 현황</strong>
-
-              <span>
-                {chapelCount} /{" "}
-                {requiredChapel || "-"}학기
-              </span>
+          <div className="gc-section-heading">
+            <div>
+              <h2>추가 졸업 요건</h2>
+              <p className="gc-muted">
+                학점 외 필수 졸업 조건
+              </p>
             </div>
-
-            <ProgressBar
-              value={chapelProgress.percent}
-              color="#0891b2"
-            />
-
-            <p className="gc-muted">
-              {!chapelProgress.applicable
-                ? "필수 채플 기준 미설정"
-                : chapelProgress.shortage === 0
-                ? "채플 이수 요건 충족"
-                : `${chapelProgress.shortage}학기 추가 이수 필요`}
-            </p>
           </div>
 
-          <div className="gc-category">
-            <div className="gc-between">
-              <strong>졸업인증제</strong>
+          <RequirementProgress
+            title="채플 이수 현황"
+            current={chapelCount}
+            required={requiredChapel}
+            unit="학기"
+            color="#0891b2"
+          />
 
-              <span>
-                {certificationEnabled
-                  ? "사용 중"
-                  : "미사용"}
-              </span>
-            </div>
+          {certificationResult &&
+          certification.value ? (
+            <>
+              <RequirementProgress
+                title="필수 졸업인증점수"
+                current={
+                  certificationResult.mandatoryPoints
+                }
+                required={
+                  certification.value.requirement
+                    .mandatoryPoints
+                }
+                unit="점"
+              />
 
-            {certificationResult &&
-            certification.value ? (
-              <>
-                <p className="gc-muted">
-                  필수 목표:{" "}
-                  {
-                    certification.value.requirement
-                      .mandatoryPoints
-                  }
-                  점
-                </p>
+              <RequirementProgress
+                title="선택 졸업인증점수"
+                current={
+                  certificationResult.optionalPoints
+                }
+                required={
+                  certification.value.requirement
+                    .optionalPoints
+                }
+                unit="점"
+              />
 
-                <p className="gc-muted">
-                  선택 목표:{" "}
-                  {
-                    certification.value.requirement
-                      .optionalPoints
-                  }
-                  점
-                </p>
+              <div className="gc-certification-note">
+                <div className="gc-between">
+                  <span>등록 인증 활동</span>
+                  <strong>
+                    {certification.value.activities.length}개
+                  </strong>
+                </div>
 
-                <p className="gc-muted">
-                  등록 활동:{" "}
-                  {certification.value.activities.length}개
-                </p>
+                <div className="gc-between">
+                  <span>총 인정 점수</span>
+                  <strong>
+                    {certificationResult.totalPoints}점
+                  </strong>
+                </div>
+
+                <div className="gc-between">
+                  <span>제외된 점수</span>
+                  <strong>
+                    {certificationResult.excludedPoints}점
+                  </strong>
+                </div>
 
                 <Link
                   className="gc-link"
                   to="/certification"
                 >
-                  인정 점수 및 충족률 확인 →
+                  졸업인증 활동 관리 →
                 </Link>
-              </>
-            ) : (
-              <>
-                <p className="gc-muted">
-                  졸업인증제 사용 여부와 목표 점수를
-                  설정할 수 있습니다.
-                </p>
+              </div>
+            </>
+          ) : (
+            <div className="gc-category">
+              <div className="gc-between">
+                <strong>졸업인증제</strong>
+                <span className="gc-pill gc-pill-neutral">
+                  미사용
+                </span>
+              </div>
 
-                <Link
-                  className="gc-link"
-                  to="/certification"
-                >
-                  졸업인증제 설정 →
-                </Link>
-              </>
-            )}
-          </div>
+              <p className="gc-muted">
+                졸업인증제 사용 여부와 목표 점수를
+                설정할 수 있습니다.
+              </p>
 
-          <div className="gc-category">
-            <div className="gc-between">
-              <strong>자격증 취득 현황</strong>
+              <Link
+                className="gc-link"
+                to="/certification"
+              >
+                졸업인증제 설정 →
+              </Link>
+            </div>
+          )}
 
-              <span>
-                {acquiredCertificates.length}개 취득
-              </span>
+          <RequirementProgress
+            title="자격증 취득 현황"
+            current={acquiredCertificates.length}
+            required={
+              requirement.value?.requiredCertCount ?? 0
+            }
+            unit="개"
+            color="#d97706"
+          />
+
+          <Link className="gc-link" to="/certs">
+            자격증 관리 →
+          </Link>
+        </section>
+
+        {/* 다가오는 일정 */}
+
+        <section className="gc-card">
+          <div className="gc-section-heading">
+            <div>
+              <h2>다가오는 일정</h2>
+              <p className="gc-muted">
+                놓치지 말아야 할 주요 일정
+              </p>
             </div>
 
-            <ProgressBar
-              value={
-                calcProgress(
-                  acquiredCertificates.length,
-                  requirement.value?.requiredCertCount ?? 0
-                ).percent
-              }
-              color="#f59e0b"
-            />
-
-            <p className="gc-muted">
-              준비 중 {preparingCertificates.length}개
-            </p>
-
-            <Link className="gc-link" to="/certs">
-              자격증 관리 →
+            <Link
+              className="gc-button"
+              to="/calendar"
+            >
+              캘린더 보기
             </Link>
           </div>
+
+          {upcomingSchedules.length === 0 ? (
+            <div className="gc-empty">
+              <Icon name="calendar" size={36} />
+              <p>다가오는 일정이 없습니다.</p>
+
+              <Link to="/calendar">
+                새로운 일정 등록하기 →
+              </Link>
+            </div>
+          ) : (
+            upcomingSchedules
+              .slice(0, 5)
+              .map((item) => (
+                <div
+                  className="gc-schedule-row"
+                  key={item.id}
+                >
+                  <div
+                    className="gc-schedule-date"
+                    style={{
+                      color: SCHEDULE_COLORS[item.type],
+                    }}
+                  >
+                    <small>
+                      {Number(item.date.slice(5, 7))}월
+                    </small>
+                    <strong>
+                      {Number(item.date.slice(8, 10))}
+                    </strong>
+                  </div>
+
+                  <div className="gc-schedule-info">
+                    <strong>{item.title}</strong>
+
+                    <div className="gc-muted">
+                      {SCHEDULE_LABELS[item.type]}
+                      {" · "}
+                      {item.date}
+
+                      {item.endDate &&
+                        item.endDate !== item.date &&
+                        ` ~ ${item.endDate}`}
+
+                      {item.allDay === false &&
+                        item.startTime &&
+                        ` · ${item.startTime}`}
+                    </div>
+                  </div>
+
+                  <span
+                    className="gc-dday"
+                    style={{
+                      color: SCHEDULE_COLORS[item.type],
+                      backgroundColor:
+                        `${SCHEDULE_COLORS[item.type]}12`,
+                    }}
+                  >
+                    {item.date < today &&
+                    (item.endDate || item.date) >= today
+                      ? "진행 중"
+                      : getDDay(item.date)}
+                  </span>
+                </div>
+              ))
+          )}
+
+          {upcomingSchedules.length > 5 && (
+            <Link
+              className="gc-all-schedules"
+              to="/calendar"
+            >
+              전체 일정 {upcomingSchedules.length}개 보기 →
+            </Link>
+          )}
         </section>
       </div>
 
-      {/* 다가오는 일정 */}
+      {/* 주요 기능 바로가기 */}
+
       <section className="gc-card">
         <div className="gc-section-heading">
           <div>
-            <h2>다가오는 일정</h2>
+            <h2>주요 기능 바로가기</h2>
             <p className="gc-muted">
-              시험, 과제 및 개인 일정을 확인하세요.
+              필요한 기능으로 빠르게 이동하세요.
             </p>
           </div>
-
-          <Link
-            className="gc-button"
-            to="/calendar"
-          >
-            캘린더 보기 →
-          </Link>
         </div>
-
-        {upcomingSchedules.length === 0 ? (
-          <div className="gc-empty">
-            <span>📅</span>
-            <p>다가오는 일정이 없습니다.</p>
-
-            <Link to="/calendar">
-              새로운 일정 등록하기 →
-            </Link>
-          </div>
-        ) : (
-          upcomingSchedules
-            .slice(0, 5)
-            .map((item) => (
-              <div
-                className="gc-schedule-row"
-                key={item.id}
-              >
-                <div
-                  className="gc-schedule-dot"
-                  style={{
-                    backgroundColor:
-                      SCHEDULE_COLORS[item.type],
-                  }}
-                />
-
-                <div className="gc-schedule-info">
-                  <strong>{item.title}</strong>
-
-                  <div className="gc-muted">
-                    {SCHEDULE_LABELS[item.type]}
-                    {" · "}
-                    {item.date}
-
-                    {item.endDate &&
-                      item.endDate !== item.date &&
-                      ` ~ ${item.endDate}`}
-
-                    {item.allDay === false &&
-                      item.startTime &&
-                      ` · ${item.startTime}`}
-                  </div>
-                </div>
-
-                <span
-                  className="gc-dday"
-                  style={{
-                    color: SCHEDULE_COLORS[item.type],
-                  }}
-                >
-                  {item.date < today &&
-                  (item.endDate || item.date) >= today
-                    ? "진행 중"
-                    : getDDay(item.date)}
-                </span>
-              </div>
-            ))
-        )}
-      </section>
-
-      {/* 주요 기능 바로가기 */}
-      <section className="gc-card">
-        <h2>주요 기능 바로가기</h2>
 
         <div className="gc-shortcut-grid">
           {SHORTCUTS.map((item) => (
@@ -981,13 +1242,18 @@ export default function HomePage() {
               to={item.path}
               className="gc-shortcut"
             >
-              <span className="gc-shortcut-icon">
-                {item.icon}
+              <div className="gc-shortcut-icon">
+                <Icon name={item.icon} size={22} />
+              </div>
+
+              <div className="gc-shortcut-text">
+                <strong>{item.title}</strong>
+                <small>{item.description}</small>
+              </div>
+
+              <span className="gc-shortcut-arrow">
+                <Icon name="arrow" size={16} />
               </span>
-
-              <strong>{item.title}</strong>
-
-              <small>{item.description}</small>
             </Link>
           ))}
         </div>
@@ -1002,7 +1268,7 @@ export default function HomePage() {
 
         <small>
           졸업 판정은 사용자가 입력한 기준을 바탕으로
-          제공되며, 실제 졸업 가능 여부는 학교의
+          제공됩니다. 실제 졸업 가능 여부는 학교의
           공식 기준을 확인해야 합니다.
         </small>
       </footer>

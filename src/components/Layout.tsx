@@ -1,34 +1,293 @@
-import { NavLink, Outlet } from "react-router-dom";
+import { useState } from "react";
+import {
+  NavLink,
+  Outlet,
+  useLocation,
+} from "react-router-dom";
+
 import { NAV_ITEMS } from "../data/nav";
+import "../App.css";
+
+const ICON_PATHS: Record<string, string> = {
+  "/":
+    "M3 3h7v7H3z M14 3h7v7h-7z M3 14h7v7H3z M14 14h7v7h-7z",
+
+  "/courses":
+    "M4 19.5A2.5 2.5 0 0 1 6.5 17H20 M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z M8 7h8 M8 11h6",
+
+  "/requirements":
+    "M9 3H5v18h14V3h-4 M9 2h6v4H9z M8 11l2 2 5-5 M8 17h8",
+
+  "/status":
+    "M2 10l10-5 10 5-10 5z M6 12v6c4 3 8 3 12 0v-6 M22 10v6",
+
+  "/goal":
+    "M12 22a10 10 0 1 0 0-20 10 10 0 0 0 0 20z M12 18a6 6 0 1 0 0-12 6 6 0 0 0 0 12z M12 14a2 2 0 1 0 0-4 2 2 0 0 0 0 4z",
+
+  "/certs":
+    "M12 16a7 7 0 1 0 0-14 7 7 0 0 0 0 14z M8 15l-2 7 6-3 6 3-2-7 M9 9l2 2 4-4",
+
+  "/certification":
+    "M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z M14 2v6h6 M8 15l3 3 5-6",
+
+  "/calendar":
+    "M3 5h18v16H3z M16 2v6 M8 2v6 M3 10h18 M7 14h2 M12 14h2 M7 18h2",
+
+  "/settings":
+    "M12 8a4 4 0 1 0 0 8 4 4 0 0 0 0-8z M9 2h6l1 3 3 1 3 5-2 3v4l-5 3-3-1-3 1-5-3v-4l-2-3 3-5 3-1z",
+
+  compass:
+    "M12 22a10 10 0 1 0 0-20 10 10 0 0 0 0 20z M16 8l-3 5-5 3 3-5z",
+
+  menu:
+    "M4 6h16 M4 12h16 M4 18h16",
+
+  close:
+    "M6 6l12 12 M18 6L6 18",
+
+  user:
+    "M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8z M4 21v-2a8 8 0 0 1 16 0v2",
+};
+
+function Icon({
+  name,
+  size = 20,
+}: {
+  name: string;
+  size?: number;
+}) {
+  return (
+    <svg
+      width={size}
+      height={size}
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="1.7"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      aria-hidden="true"
+    >
+      <path
+        d={ICON_PATHS[name] ?? ICON_PATHS["/"]}
+      />
+    </svg>
+  );
+}
+
+const NAV_GROUPS = [
+  {
+    title: "OVERVIEW",
+    paths: ["/"],
+  },
+  {
+    title: "ACADEMIC",
+    paths: [
+      "/courses",
+      "/requirements",
+      "/status",
+      "/goal",
+    ],
+  },
+  {
+    title: "CAREER & SCHEDULE",
+    paths: [
+      "/certs",
+      "/certification",
+      "/calendar",
+    ],
+  },
+  {
+    title: "SETTINGS",
+    paths: ["/settings"],
+  },
+];
 
 export default function Layout() {
+  const location = useLocation();
+
+  const [mobileOpen, setMobileOpen] =
+    useState(false);
+
+  const currentPage =
+    NAV_ITEMS.find(
+      (item) => item.path === location.pathname
+    )?.label ?? "페이지";
+
+  const today = new Intl.DateTimeFormat(
+    "ko-KR",
+    {
+      timeZone: "Asia/Seoul",
+      year: "numeric",
+      month: "long",
+      day: "numeric",
+      weekday: "short",
+    }
+  ).format(new Date());
+
   return (
-    <div>
-      <nav
-        style={{
-          display: "flex",
-          gap: 12,
-          flexWrap: "wrap",
-          padding: 12,
-          borderBottom: "1px solid #ccc",
-        }}
+    <div className="app-shell">
+
+      {/* 모바일 배경 */}
+
+      {mobileOpen && (
+        <div
+          className="app-overlay"
+          onClick={() => setMobileOpen(false)}
+          aria-hidden="true"
+        />
+      )}
+
+      {/* 사이드바 */}
+
+      <aside
+        id="app-sidebar"
+        className={`app-sidebar ${
+          mobileOpen ? "is-open" : ""
+        }`}
       >
-        {NAV_ITEMS.map((item) => (
-          <NavLink
-            key={item.path}
-            to={item.path}
-            end
-            style={({ isActive }) => ({
-              fontWeight: isActive ? "bold" : "normal",
-            })}
+        <button
+          type="button"
+          className="app-sidebar-close"
+          aria-label="메뉴 닫기"
+          onClick={() => setMobileOpen(false)}
+        >
+          <Icon name="close" />
+        </button>
+
+        <NavLink
+          to="/"
+          className="app-brand"
+          onClick={() => setMobileOpen(false)}
+        >
+          <div className="app-brand-icon">
+            <Icon name="compass" size={29} />
+          </div>
+
+          <div>
+            <div className="app-brand-name">
+              GradCompass
+            </div>
+
+            <div className="app-brand-subtitle">
+              졸업나침반
+            </div>
+          </div>
+        </NavLink>
+
+        <nav
+          className="app-nav"
+          aria-label="주 메뉴"
+        >
+          {NAV_GROUPS.map((group) => (
+            <div key={group.title}>
+              <div className="app-nav-heading">
+                {group.title}
+              </div>
+
+              {NAV_ITEMS.filter((item) =>
+                group.paths.includes(item.path)
+              ).map((item) => (
+                <NavLink
+                  key={item.path}
+                  to={item.path}
+                  end
+                  className={({ isActive }) =>
+                    `app-nav-link ${
+                      isActive ? "active" : ""
+                    }`
+                  }
+                  onClick={() =>
+                    setMobileOpen(false)
+                  }
+                >
+                  <Icon name={item.path} />
+
+                  <span>{item.label}</span>
+                </NavLink>
+              ))}
+            </div>
+          ))}
+        </nav>
+
+        <div className="app-sidebar-footer">
+          <strong>
+            Your journey, your direction.
+          </strong>
+
+          <p>
+            대학생활의 시작부터 졸업까지,
+            <br />
+            당신의 목표를 함께합니다.
+          </p>
+
+          <div className="app-version">
+            GradCompass · Version 1.0
+          </div>
+        </div>
+      </aside>
+
+      {/* 메인 영역 */}
+
+      <div className="app-workspace">
+
+        {/* 상단 헤더 */}
+
+        <header className="app-topbar">
+          <div className="app-topbar-left">
+
+            <button
+              type="button"
+              className="app-menu-toggle"
+              aria-label="메뉴 열기"
+              aria-expanded={mobileOpen}
+              aria-controls="app-sidebar"
+              onClick={() =>
+                setMobileOpen(!mobileOpen)
+              }
+            >
+              <Icon name="menu" />
+            </button>
+
+            <div className="app-breadcrumb">
+              <span className="app-breadcrumb-home">
+                GradCompass
+              </span>
+
+              <span className="app-breadcrumb-separator">
+                /
+              </span>
+
+              <strong>{currentPage}</strong>
+            </div>
+          </div>
+
+          <div className="app-topbar-right">
+            <div className="app-today">
+              <Icon name="/calendar" size={17} />
+              {today}
+            </div>
+
+            <div
+              className="app-avatar"
+              title="나의 학업 공간"
+            >
+              <Icon name="user" size={20} />
+            </div>
+          </div>
+        </header>
+
+        {/* 페이지 콘텐츠 */}
+
+        <main className="app-main">
+          <div
+            key={location.pathname}
+            className="app-page"
           >
-            {item.label}
-          </NavLink>
-        ))}
-      </nav>
-      <main style={{ padding: 16 }}>
-        <Outlet />
-      </main>
+            <Outlet />
+          </div>
+        </main>
+      </div>
     </div>
   );
 }

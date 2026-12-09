@@ -1,0 +1,712 @@
+.gc-courses {
+  max-width: 1500px;
+  margin: 0 auto;
+  color: #1e293b;
+  text-align: left;
+}
+
+.gc-courses * {
+  box-sizing: border-box;
+}
+
+.gc-courses h2,
+.gc-courses h3,
+.gc-courses p {
+  margin: 0;
+}
+
+/* 페이지 상단 */
+
+.cp-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 16px;
+  margin-bottom: 24px;
+}
+
+.cp-eyebrow {
+  color: #6366f1;
+  font-size: 10px;
+  font-weight: 750;
+  letter-spacing: 1.8px;
+}
+
+.cp-header h2 {
+  color: #0f172a;
+  font-size: 28px;
+  font-weight: 800;
+  letter-spacing: -1px;
+  margin: 6px 0 9px;
+}
+
+.cp-header p {
+  font-size: 13px;
+  color: #64748b;
+}
+
+/* 공통 카드 */
+
+.cp-card {
+  background: #ffffff;
+  border: 1px solid #e2e8f0;
+  border-radius: 14px;
+  padding: 22px;
+  margin-bottom: 20px;
+  min-width: 0;
+  box-shadow: 0 2px 8px rgba(15, 23, 42, 0.035);
+}
+
+/* 버튼 */
+
+.gc-courses .cp-primary,
+.gc-courses .cp-secondary,
+.gc-courses .cp-edit,
+.gc-courses .cp-delete {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: auto;
+  min-height: 38px;
+  padding: 10px 16px;
+  border-radius: 8px;
+  font-family: inherit;
+  font-size: 13px;
+  font-weight: 650;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: background 0.2s, border-color 0.2s;
+}
+
+.gc-courses .cp-primary {
+  background: #4f46e5;
+  border: 1px solid #4f46e5;
+  color: white;
+}
+
+.gc-courses .cp-primary:hover {
+  background: #4338ca;
+}
+
+.gc-courses .cp-secondary {
+  background: white;
+  border: 1px solid #e2e8f0;
+  color: #475569;
+}
+
+.gc-courses .cp-secondary:hover {
+  background: #f8fafc;
+  border-color: #a5b4fc;
+}
+
+.gc-courses button:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+/* 핵심 지표 카드 */
+
+.cp-summary {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 16px;
+  margin-bottom: 20px;
+}
+
+.cp-summary .cp-card {
+  margin-bottom: 0;
+}
+
+.cp-metric {
+  padding: 20px;
+}
+
+.cp-metric-heading {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  color: #64748b;
+  font-size: 13px;
+  font-weight: 650;
+  margin-bottom: 15px;
+}
+
+.cp-icon {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 36px;
+  height: 36px;
+  border-radius: 10px;
+  font-size: 21px;
+  font-weight: 700;
+  flex-shrink: 0;
+}
+
+.cp-icon.purple {
+  color: #4f46e5;
+  background: #eef2ff;
+}
+
+.cp-icon.blue {
+  color: #2563eb;
+  background: #eff6ff;
+}
+
+.cp-icon.green {
+  color: #059669;
+  background: #ecfdf5;
+}
+
+.cp-icon.orange {
+  color: #d97706;
+  background: #fff7ed;
+}
+
+.cp-number {
+  font-size: 32px;
+  font-weight: 800;
+  color: #0f172a;
+  line-height: 1.3;
+  letter-spacing: -1px;
+  font-variant-numeric: tabular-nums;
+  margin-bottom: 8px;
+}
+
+.cp-number small {
+  font-size: 13px;
+  font-weight: 500;
+  color: #94a3b8;
+  letter-spacing: 0;
+  margin-left: 4px;
+}
+
+.cp-metric p {
+  font-size: 12px;
+  color: #94a3b8;
+}
+
+/* 섹션 제목 */
+
+.cp-section-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin-bottom: 20px;
+}
+
+.cp-section-heading h3 {
+  font-size: 18px;
+  color: #0f172a;
+  font-weight: 750;
+  margin-bottom: 5px;
+}
+
+.cp-section-heading p {
+  font-size: 12px;
+  color: #64748b;
+}
+
+.cp-count {
+  font-size: 12px;
+  color: #4f46e5;
+  font-weight: 650;
+  padding: 6px 12px;
+  border-radius: 7px;
+  background: #eef2ff;
+}
+
+/* 과목 입력 폼 */
+
+.cp-form-section {
+  scroll-margin-top: 100px;
+}
+
+.cp-form-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 20px 16px;
+}
+
+.cp-field {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+  min-width: 0;
+}
+
+.cp-field-wide {
+  grid-column: span 2;
+}
+
+.cp-field label {
+  font-size: 13px;
+  font-weight: 650;
+  color: #334155;
+}
+
+.cp-field label span {
+  color: #6366f1;
+}
+
+.gc-courses .cp-field input,
+.gc-courses .cp-field select,
+.gc-courses .cp-filters input,
+.gc-courses .cp-filters select {
+  width: 100%;
+  min-width: 0;
+  min-height: 42px;
+  border: 1px solid #dbe2ea;
+  border-radius: 8px;
+  padding: 10px 12px;
+  background: white;
+  color: #334155;
+  font-family: inherit;
+  font-size: 13px;
+  outline: none;
+  transition: border-color 0.2s, box-shadow 0.2s;
+}
+
+.gc-courses input::placeholder {
+  color: #94a3b8;
+}
+
+.gc-courses .cp-field input:focus,
+.gc-courses .cp-field select:focus,
+.gc-courses .cp-filters input:focus,
+.gc-courses .cp-filters select:focus {
+  border-color: #818cf8;
+  box-shadow: 0 0 0 3px #eef2ff;
+}
+
+.gc-courses .cp-field input:disabled,
+.gc-courses .cp-field select:disabled {
+  background: #f1f5f9;
+  color: #94a3b8;
+  cursor: not-allowed;
+}
+
+.cp-field-error {
+  color: #dc2626;
+  font-size: 11px;
+}
+
+.cp-field-hint {
+  color: #64748b;
+  font-size: 11px;
+  line-height: 1.6;
+}
+
+/* 재수강 체크 */
+
+.cp-retake-box {
+  padding: 15px;
+  margin: 20px 0;
+  background: #f8fafc;
+  border: 1px solid #e2e8f0;
+  border-radius: 9px;
+}
+
+.cp-retake-box label {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  cursor: pointer;
+}
+
+.gc-courses .cp-retake-box input {
+  width: 17px;
+  height: 17px;
+  margin: 3px 0 0;
+  accent-color: #4f46e5;
+}
+
+.cp-retake-box strong {
+  display: block;
+  font-size: 13px;
+  color: #334155;
+}
+
+.cp-retake-box small {
+  display: block;
+  color: #64748b;
+  font-size: 11px;
+  margin-top: 5px;
+}
+
+.cp-form-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 9px;
+  padding-top: 16px;
+  border-top: 1px solid #e2e8f0;
+}
+
+/* 검색 및 필터 */
+
+.cp-filters {
+  display: grid;
+  grid-template-columns:
+    minmax(150px, 1.6fr)
+    repeat(4, minmax(105px, 1fr))
+    auto;
+  gap: 10px;
+  margin-bottom: 16px;
+}
+
+.cp-result-summary {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 20px;
+  background: #f8fafc;
+  border: 1px solid #e2e8f0;
+  border-radius: 8px;
+  padding: 12px 15px;
+  margin-bottom: 18px;
+  font-size: 12px;
+  color: #64748b;
+}
+
+.cp-result-summary strong {
+  color: #4f46e5;
+  margin-left: 5px;
+}
+
+/* 과목 테이블 */
+
+.cp-table-wrap {
+  width: 100%;
+  overflow-x: auto;
+}
+
+.gc-courses .cp-table {
+  width: 100%;
+  min-width: 760px;
+  border-collapse: collapse;
+  margin: 0;
+  font-size: 13px;
+  text-align: left;
+}
+
+.gc-courses .cp-table th {
+  padding: 14px 12px;
+  background: #f8fafc;
+  color: #64748b;
+  font-size: 12px;
+  font-weight: 650;
+  border: 0;
+  border-bottom: 1px solid #e2e8f0;
+  white-space: nowrap;
+  text-align: left;
+}
+
+.gc-courses .cp-table td {
+  padding: 16px 12px;
+  border: 0;
+  border-bottom: 1px solid #eef2f7;
+  color: #475569;
+  vertical-align: middle;
+  white-space: nowrap;
+  background: transparent;
+}
+
+.gc-courses .cp-table tbody tr:hover {
+  background: #fafaff;
+}
+
+.gc-courses .cp-table tbody tr:last-child td {
+  border-bottom: none;
+}
+
+.cp-course-name {
+  color: #1e293b;
+  font-size: 13px;
+  font-weight: 700;
+  white-space: normal;
+}
+
+.cp-retake {
+  display: inline-block;
+  margin-left: 7px;
+  padding: 2px 6px;
+  background: #fff7ed;
+  color: #c2410c;
+  border-radius: 4px;
+  font-size: 10px;
+}
+
+.cp-category {
+  display: inline-block;
+  padding: 5px 9px;
+  border-radius: 6px;
+  background: #f1f5f9;
+  color: #475569;
+  font-size: 11px;
+}
+
+/* 성적 및 상태 */
+
+.cp-grade {
+  display: inline-flex;
+  justify-content: center;
+  align-items: center;
+  min-width: 36px;
+  padding: 5px 8px;
+  border-radius: 6px;
+  font-size: 12px;
+  font-weight: 750;
+}
+
+.cp-grade.good {
+  background: #dcfce7;
+  color: #15803d;
+}
+
+.cp-grade.blue {
+  background: #dbeafe;
+  color: #1d4ed8;
+}
+
+.cp-grade.bad {
+  background: #fee2e2;
+  color: #b91c1c;
+}
+
+.cp-grade.neutral {
+  background: #f1f5f9;
+  color: #64748b;
+}
+
+.cp-status {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 5px 9px;
+  border-radius: 20px;
+  font-size: 11px;
+  font-weight: 600;
+}
+
+.cp-status::before {
+  content: "";
+  width: 6px;
+  height: 6px;
+  background: currentColor;
+  border-radius: 50%;
+}
+
+.cp-status.completed {
+  color: #15803d;
+  background: #ecfdf5;
+}
+
+.cp-status.progress {
+  color: #b45309;
+  background: #fffbeb;
+}
+
+/* 수정 및 삭제 */
+
+.cp-actions {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.gc-courses .cp-edit,
+.gc-courses .cp-delete {
+  padding: 6px 10px;
+  min-height: 30px;
+  font-size: 11px;
+}
+
+.gc-courses .cp-edit {
+  color: #4f46e5;
+  background: #eef2ff;
+  border: 1px solid #e0e7ff;
+}
+
+.gc-courses .cp-edit:hover {
+  background: #e0e7ff;
+}
+
+.gc-courses .cp-delete {
+  color: #dc2626;
+  background: #fff;
+  border: 1px solid #fecaca;
+}
+
+.gc-courses .cp-delete:hover {
+  background: #fef2f2;
+}
+
+/* 빈 데이터 */
+
+.cp-empty {
+  padding: 50px 20px;
+  background: #f8fafc;
+  border-radius: 10px;
+  text-align: center;
+}
+
+.cp-empty-icon {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  width: 55px;
+  height: 55px;
+  background: #eef2ff;
+  color: #818cf8;
+  font-size: 28px;
+  border-radius: 15px;
+  margin: 0 auto 15px;
+}
+
+.cp-empty h3 {
+  font-size: 16px;
+  color: #334155;
+  margin-bottom: 8px;
+}
+
+.cp-empty p {
+  font-size: 13px;
+  color: #64748b;
+  margin-bottom: 18px;
+}
+
+/* 안내 및 메시지 */
+
+.cp-note {
+  background: #eef2ff;
+  border: 1px solid #e0e7ff;
+  border-radius: 10px;
+  padding: 16px 20px;
+  color: #4338ca;
+}
+
+.cp-note strong {
+  font-size: 13px;
+}
+
+.cp-note p {
+  font-size: 12px;
+  color: #6366a0;
+  line-height: 1.8;
+  margin-top: 5px;
+}
+
+.cp-error,
+.cp-success {
+  padding: 13px 16px;
+  border-radius: 9px;
+  margin-bottom: 16px;
+  font-size: 13px;
+}
+
+.cp-error {
+  color: #b91c1c;
+  background: #fef2f2;
+  border: 1px solid #fecaca;
+}
+
+.cp-success {
+  color: #15803d;
+  background: #f0fdf4;
+  border: 1px solid #bbf7d0;
+}
+
+/* 반응형 */
+
+@media (max-width: 1300px) {
+  .cp-filters {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 1100px) {
+  .cp-summary {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .cp-form-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 650px) {
+  .cp-header {
+    flex-wrap: wrap;
+  }
+
+  .cp-header h2 {
+    font-size: 24px;
+  }
+
+  .cp-card {
+    padding: 16px;
+  }
+
+  .cp-summary {
+    gap: 10px;
+  }
+
+  .cp-metric {
+    padding: 13px;
+  }
+
+  .cp-metric-heading {
+    font-size: 11px;
+    gap: 6px;
+  }
+
+  .cp-icon {
+    width: 29px;
+    height: 29px;
+    font-size: 16px;
+  }
+
+  .cp-number {
+    font-size: 26px;
+  }
+
+  .cp-filters {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .cp-filters input {
+    grid-column: span 2;
+  }
+
+  .cp-form-grid {
+    gap: 14px;
+  }
+
+  .cp-result-summary {
+    gap: 10px;
+  }
+
+  .cp-form-actions button {
+    flex: 1;
+  }
+}
+
+@media (max-width: 360px) {
+  .cp-summary,
+  .cp-form-grid,
+  .cp-filters {
+    grid-template-columns: 1fr;
+  }
+
+  .cp-field-wide,
+  .cp-filters input {
+    grid-column: span 1;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .gc-courses * {
+    transition: none;
+  }
+}
