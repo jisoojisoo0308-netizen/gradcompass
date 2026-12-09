@@ -1,13 +1,24 @@
 export type GradeScale = 4.5 | 4.3 | "hannam";
 
 export type Grade =
-  | "A+" | "A0" | "A-"
-  | "B+" | "B0" | "B-"
-  | "C+" | "C0" | "C-"
-  | "D+" | "D0" | "D-"
-  | "F" | "P" | "NP";
+  | "A+"
+  | "A0"
+  | "A-"
+  | "B+"
+  | "B0"
+  | "B-"
+  | "C+"
+  | "C0"
+  | "C-"
+  | "D+"
+  | "D0"
+  | "D-"
+  | "F"
+  | "P"
+  | "NP";
 
 export type Term = "1학기" | "2학기" | "여름" | "겨울";
+
 export type CourseStatus = "completed" | "inProgress";
 
 export interface Course {
@@ -39,6 +50,7 @@ export interface Requirement {
   totalCredits: number;
   minGpa?: number;
   requiredCertCount?: number;
+  requiredChapelSemesters?: number;
   requiredCourseNames: string[];
   extraConditions: ExtraCondition[];
 }
@@ -71,7 +83,10 @@ export interface Schedule {
 
 export interface HolidayCache {
   year: number;
-  items: { date: string; name: string }[];
+  items: {
+    date: string;
+    name: string;
+  }[];
   fetchedAt: string;
 }
 

@@ -35,13 +35,15 @@ export default function RequirementsPage() {
   );
 
   const saved = requirement.value;
- const categories = DEFAULT_CATEGORIES.map((category) => ({
-  ...category,
-  requiredCredits:
-    saved?.categories.find((c) => c.id === category.id)
-      ?.requiredCredits ?? category.requiredCredits,
-}));
-const scale = GRADE_MAX[settings.value.gradeScale];
+
+  const categories = DEFAULT_CATEGORIES.map((category) => ({
+    ...category,
+    requiredCredits:
+      saved?.categories.find((c) => c.id === category.id)
+        ?.requiredCredits ?? category.requiredCredits,
+  }));
+
+  const scale = GRADE_MAX[settings.value.gradeScale];
 
   const [totalCredits, setTotalCredits] = useState(
     saved ? String(saved.totalCredits) : ""
@@ -64,6 +66,13 @@ const scale = GRADE_MAX[settings.value.gradeScale];
       ? String(saved.requiredCertCount)
       : ""
   );
+
+  const [requiredChapelSemesters, setRequiredChapelSemesters] =
+    useState(
+      saved?.requiredChapelSemesters !== undefined
+        ? String(saved.requiredChapelSemesters)
+        : ""
+    );
 
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [message, setMessage] = useState("");
@@ -130,11 +139,23 @@ const scale = GRADE_MAX[settings.value.gradeScale];
       }
     }
 
+    // 필수 채플 이수 학기 검증
+    if (requiredChapelSemesters.trim()) {
+      const value = Number(requiredChapelSemesters);
+
+      if (!Number.isInteger(value) || value < 0) {
+        found.requiredChapelSemesters =
+          "0 이상의 정수를 입력해 주세요.";
+      }
+    }
+
     setErrors(found);
 
     if (Object.keys(found).length > 0) return;
 
     const next: Requirement = {
+      ...saved,
+
       totalCredits: total,
 
       categories: categories.map((c) => ({
@@ -146,6 +167,10 @@ const scale = GRADE_MAX[settings.value.gradeScale];
 
       requiredCertCount: requiredCertCount.trim()
         ? Number(requiredCertCount)
+        : undefined,
+
+      requiredChapelSemesters: requiredChapelSemesters.trim()
+        ? Number(requiredChapelSemesters)
         : undefined,
 
       requiredCourseNames: saved?.requiredCourseNames ?? [],
@@ -296,6 +321,33 @@ const scale = GRADE_MAX[settings.value.gradeScale];
               {errors.requiredCertCount}
             </div>
           )}
+        </div>
+
+        <div style={fieldStyle}>
+          <label>필수 채플 이수 학기 수 (선택)</label>
+
+          <input
+            type="text"
+            inputMode="numeric"
+            placeholder="예: 4"
+            value={requiredChapelSemesters}
+            onChange={(e) => {
+              setRequiredChapelSemesters(e.target.value);
+              setMessage("");
+            }}
+          />
+
+          {errors.requiredChapelSemesters && (
+            <div style={errorStyle}>
+              {errors.requiredChapelSemesters}
+            </div>
+          )}
+
+          <small style={{ color: "#666" }}>
+            채플 이수가 필요한 대학은 필수 이수 학기 수를
+            입력해 주세요. 해당하지 않는 경우 0을 입력하거나
+            비워 두세요.
+          </small>
         </div>
 
         <button type="submit">
