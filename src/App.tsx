@@ -5,6 +5,7 @@ import { NAV_ITEMS } from "./data/nav";
 import CoursesPage from "./pages/CoursesPage";
 import RequirementsPage from "./pages/RequirementsPage";
 import SettingsPage from "./pages/SettingsPage";
+import StatusPage from "./pages/StatusPage";
 
 function Placeholder({ title }: { title: string }) {
   return <h2>{title} (준비 중)</h2>;
@@ -25,6 +26,8 @@ export default function App() {
                 <RequirementsPage />
               ) : item.path === "/settings" ? (
                 <SettingsPage />
+              ) : item.path === "/status" ? (
+                <StatusPage />
               ) : (
                 <Placeholder title={item.label} />
               )
