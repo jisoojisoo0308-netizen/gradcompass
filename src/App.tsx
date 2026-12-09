@@ -6,6 +6,7 @@ import CoursesPage from "./pages/CoursesPage";
 import RequirementsPage from "./pages/RequirementsPage";
 import SettingsPage from "./pages/SettingsPage";
 import StatusPage from "./pages/StatusPage";
+import CertificatesPage from "./pages/CertificatesPage";
 
 function Placeholder({ title }: { title: string }) {
   return <h2>{title} (준비 중)</h2>;
@@ -28,6 +29,8 @@ export default function App() {
                 <SettingsPage />
               ) : item.path === "/status" ? (
                 <StatusPage />
+              ) : item.path === "/certs" ? (
+                <CertificatesPage />
               ) : (
                 <Placeholder title={item.label} />
               )
