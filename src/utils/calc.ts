@@ -86,3 +86,17 @@ export function calcRequiredGpa(
   // 목표에 모자라지 않도록 소수점 셋째 자리에서 올림
   return { type: "needed", value: Math.ceil(raw * 100 - 1e-9) / 100 };
 }
+
+// 학기별 평균 평점 계산
+export function calcSemesterGpa(
+  courses: Course[],
+  scale: GradeScale,
+  year: number,
+  term: Course["term"]
+): number | null {
+  const semesterCourses = courses.filter(
+    (c) => c.year === year && c.term === term
+  );
+
+  return calcGpa(semesterCourses, scale);
+}
