@@ -1,4 +1,4 @@
-export type GradeScale = 4.5 | 4.3;
+export type GradeScale = 4.5 | 4.3 | "hannam";
 
 export type Grade =
   | "A+" | "A0" | "A-"

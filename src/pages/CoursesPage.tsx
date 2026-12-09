@@ -2,7 +2,7 @@
 import { useState } from "react";
 import { useLocalStorage } from "../hooks/useLocalStorage";
 import { STORAGE_KEYS } from "../data/storageKeys";
-import { DEFAULT_CATEGORIES } from "../data/categories";
+import { COURSE_CATEGORIES } from "../data/categories";
 import type { Course, Settings } from "../types";
 import CourseForm from "../components/CourseForm";
 import { sumEarnedCredits } from "../utils/calc";
@@ -28,7 +28,7 @@ export default function CoursesPage() {
 
   const [editingId, setEditingId] = useState<string | null>(null);
 
-  const categories = DEFAULT_CATEGORIES;
+  const categories = COURSE_CATEGORIES;
   const scale = settings.value.gradeScale;
 
   const editingCourse = courses.value.find(

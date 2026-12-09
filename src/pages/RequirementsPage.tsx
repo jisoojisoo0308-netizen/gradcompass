@@ -1,4 +1,4 @@
-
+import { GRADE_MAX } from "../data/grades";
 import { useState } from "react";
 import { useLocalStorage } from "../hooks/useLocalStorage";
 import { STORAGE_KEYS } from "../data/storageKeys";
@@ -35,8 +35,13 @@ export default function RequirementsPage() {
   );
 
   const saved = requirement.value;
-  const categories = saved?.categories ?? DEFAULT_CATEGORIES;
-  const scale = settings.value.gradeScale;
+ const categories = DEFAULT_CATEGORIES.map((category) => ({
+  ...category,
+  requiredCredits:
+    saved?.categories.find((c) => c.id === category.id)
+      ?.requiredCredits ?? category.requiredCredits,
+}));
+const scale = GRADE_MAX[settings.value.gradeScale];
 
   const [totalCredits, setTotalCredits] = useState(
     saved ? String(saved.totalCredits) : ""

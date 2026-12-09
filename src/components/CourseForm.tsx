@@ -1,7 +1,8 @@
+
 import { useState } from "react";
 import type { Category, Course, GradeScale } from "../types";
 import { GRADE_OPTIONS } from "../data/grades";
-import { TERMS } from "../data/categories";
+import { TERMS, CHAPEL_CATEGORY_ID } from "../data/categories";
 import { validateCourse } from "../utils/validate";
 import type { CourseInput, CourseErrors } from "../utils/validate";
 
@@ -9,8 +10,8 @@ interface Props {
   scale: GradeScale;
   categories: Category[];
   existing: Course[];
-  initial?: Course; // 수정할 때 넘겨 줌 (다음 단계에서 사용)
-  onSubmit: (course: Course) => boolean; // 저장 성공하면 true
+  initial?: Course;
+  onSubmit: (course: Course) => boolean;
   onCancel?: () => void;
 }
 
@@ -27,6 +28,7 @@ function toInput(initial?: Course): CourseInput {
       isRetake: initial.isRetake,
     };
   }
+
   return {
     name: "",
     credits: "",
@@ -39,8 +41,17 @@ function toInput(initial?: Course): CourseInput {
   };
 }
 
-const errorStyle = { color: "crimson", fontSize: 12, marginTop: 2 };
-const fieldStyle = { display: "flex", flexDirection: "column" as const, gap: 2 };
+const errorStyle = {
+  color: "crimson",
+  fontSize: 12,
+  marginTop: 2,
+};
+
+const fieldStyle = {
+  display: "flex",
+  flexDirection: "column" as const,
+  gap: 2,
+};
 
 export default function CourseForm({
   scale,
@@ -50,23 +61,63 @@ export default function CourseForm({
   onSubmit,
   onCancel,
 }: Props) {
-  const [input, setInput] = useState<CourseInput>(toInput(initial));
+  const [input, setInput] = useState<CourseInput>(
+    toInput(initial)
+  );
+
   const [errors, setErrors] = useState<CourseErrors>({});
   const [saveFailed, setSaveFailed] = useState(false);
 
-  const set = <K extends keyof CourseInput>(key: K, value: CourseInput[K]) =>
-    setInput((prev) => ({ ...prev, [key]: value }));
+  const isChapel = input.categoryId === CHAPEL_CATEGORY_ID;
+
+  const gradeOptions = isChapel
+    ? ["P", "NP"]
+    : GRADE_OPTIONS[scale];
+
+  const set = <K extends keyof CourseInput>(
+    key: K,
+    value: CourseInput[K]
+  ) =>
+    setInput((prev) => ({
+      ...prev,
+      [key]: value,
+    }));
+
+  const changeCategory = (categoryId: string) => {
+    setInput((prev) => ({
+      ...prev,
+      categoryId,
+      credits:
+        categoryId === CHAPEL_CATEGORY_ID
+          ? "0"
+          : prev.categoryId === CHAPEL_CATEGORY_ID
+          ? ""
+          : prev.credits,
+      grade:
+        categoryId === CHAPEL_CATEGORY_ID
+          ? ["P", "NP"].includes(prev.grade)
+            ? prev.grade
+            : ""
+          : prev.grade,
+    }));
+
+    setErrors({});
+  };
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
-    const { errors: found, duplicateWarning } = validateCourse(
-      input,
-      existing,
-      initial?.id
-    );
+
+    const { errors: found, duplicateWarning } =
+      validateCourse(input, existing, initial?.id);
+
     setErrors(found);
+
     if (Object.keys(found).length > 0) return;
-    if (duplicateWarning && !window.confirm(duplicateWarning)) return;
+
+    if (
+      duplicateWarning &&
+      !window.confirm(duplicateWarning)
+    ) return;
 
     const course: Course = {
       id: initial?.id ?? crypto.randomUUID(),
@@ -85,14 +136,21 @@ export default function CourseForm({
 
     const ok = onSubmit(course);
     setSaveFailed(!ok);
-    if (ok && !initial) setInput(toInput());
+
+    if (ok && !initial) {
+      setInput(toInput());
+    }
   };
 
   return (
     <form
       onSubmit={handleSubmit}
       noValidate
-      style={{ display: "grid", gap: 12, maxWidth: 420 }}
+      style={{
+        display: "grid",
+        gap: 12,
+        maxWidth: 420,
+      }}
     >
       <div style={fieldStyle}>
         <label>과목명</label>
@@ -100,25 +158,16 @@ export default function CourseForm({
           value={input.name}
           onChange={(e) => set("name", e.target.value)}
         />
-        {errors.name && <div style={errorStyle}>{errors.name}</div>}
-      </div>
-
-      <div style={fieldStyle}>
-        <label>학점</label>
-        <input
-          type="text"
-          inputMode="decimal"
-          value={input.credits}
-          onChange={(e) => set("credits", e.target.value)}
-        />
-        {errors.credits && <div style={errorStyle}>{errors.credits}</div>}
+        {errors.name && (
+          <div style={errorStyle}>{errors.name}</div>
+        )}
       </div>
 
       <div style={fieldStyle}>
         <label>이수 구분</label>
         <select
           value={input.categoryId}
-          onChange={(e) => set("categoryId", e.target.value)}
+          onChange={(e) => changeCategory(e.target.value)}
         >
           <option value="">선택</option>
           {categories.map((c) => (
@@ -127,7 +176,26 @@ export default function CourseForm({
             </option>
           ))}
         </select>
-        {errors.categoryId && <div style={errorStyle}>{errors.categoryId}</div>}
+        {errors.categoryId && (
+          <div style={errorStyle}>{errors.categoryId}</div>
+        )}
+      </div>
+
+      <div style={fieldStyle}>
+        <label>학점</label>
+        <input
+          type="text"
+          inputMode="decimal"
+          value={input.credits}
+          disabled={isChapel}
+          onChange={(e) => set("credits", e.target.value)}
+        />
+        {isChapel && (
+          <small>채플은 0학점 과목입니다.</small>
+        )}
+        {errors.credits && (
+          <div style={errorStyle}>{errors.credits}</div>
+        )}
       </div>
 
       <div style={{ display: "flex", gap: 12 }}>
@@ -140,8 +208,11 @@ export default function CourseForm({
             onChange={(e) => set("year", e.target.value)}
             style={{ width: 80 }}
           />
-          {errors.year && <div style={errorStyle}>{errors.year}</div>}
+          {errors.year && (
+            <div style={errorStyle}>{errors.year}</div>
+          )}
         </div>
+
         <div style={fieldStyle}>
           <label>학기</label>
           <select
@@ -154,7 +225,9 @@ export default function CourseForm({
               </option>
             ))}
           </select>
-          {errors.term && <div style={errorStyle}>{errors.term}</div>}
+          {errors.term && (
+            <div style={errorStyle}>{errors.term}</div>
+          )}
         </div>
       </div>
 
@@ -163,11 +236,14 @@ export default function CourseForm({
         <select
           value={input.status}
           onChange={(e) => {
-            const status = e.target.value as CourseInput["status"];
+            const status =
+              e.target.value as CourseInput["status"];
+
             setInput((prev) => ({
               ...prev,
               status,
-              grade: status === "inProgress" ? "" : prev.grade,
+              grade:
+                status === "inProgress" ? "" : prev.grade,
             }));
           }}
         >
@@ -184,13 +260,15 @@ export default function CourseForm({
           onChange={(e) => set("grade", e.target.value)}
         >
           <option value="">선택</option>
-          {GRADE_OPTIONS[scale].map((g) => (
+          {gradeOptions.map((g) => (
             <option key={g} value={g}>
               {g}
             </option>
           ))}
         </select>
-        {errors.grade && <div style={errorStyle}>{errors.grade}</div>}
+        {errors.grade && (
+          <div style={errorStyle}>{errors.grade}</div>
+        )}
       </div>
 
       <label>
@@ -203,11 +281,16 @@ export default function CourseForm({
       </label>
 
       {saveFailed && (
-        <div style={errorStyle}>저장하지 못했습니다. 다시 시도해 주세요.</div>
+        <div style={errorStyle}>
+          저장하지 못했습니다. 다시 시도해 주세요.
+        </div>
       )}
 
       <div style={{ display: "flex", gap: 8 }}>
-        <button type="submit">{initial ? "수정" : "추가"}</button>
+        <button type="submit">
+          {initial ? "수정" : "추가"}
+        </button>
+
         {onCancel && (
           <button type="button" onClick={onCancel}>
             취소

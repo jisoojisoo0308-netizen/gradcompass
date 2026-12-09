@@ -2,8 +2,14 @@
 import { useState } from "react";
 import { useLocalStorage } from "../hooks/useLocalStorage";
 import { STORAGE_KEYS } from "../data/storageKeys";
-import { GRADE_OPTIONS } from "../data/grades";
+import {
+  GRADE_OPTIONS,
+  GRADE_POINTS,
+  GRADE_MAX,
+  GRADE_SCALE_LABELS,
+} from "../data/grades";
 import { calcGpa } from "../utils/calc";
+
 import type {
   Course,
   Settings,
@@ -17,6 +23,12 @@ const DEFAULT_SETTINGS: Settings = {
   gradeScale: 4.5,
   onboardingDone: false,
 };
+
+const SCALE_OPTIONS: GradeScale[] = [
+  4.5,
+  "hannam",
+  4.3,
+];
 
 export default function SettingsPage() {
   const settings = useLocalStorage<Settings>(
@@ -51,6 +63,11 @@ export default function SettingsPage() {
     settings.value.gradeScale
   );
 
+  const previewGpa = calcGpa(
+    courses.value,
+    scale
+  );
+
   const fail = (text: string) => {
     setIsError(true);
     setMessage(text);
@@ -65,7 +82,9 @@ export default function SettingsPage() {
       requirement.error ||
       goal.error
     ) {
-      fail("저장된 데이터를 확인할 수 없습니다. 저장소 상태를 확인해 주세요.");
+      fail(
+        "저장된 데이터를 확인할 수 없습니다. 저장소 상태를 확인해 주세요."
+      );
       return;
     }
 
@@ -82,14 +101,16 @@ export default function SettingsPage() {
       return;
     }
 
-    if ((requirement.value?.minGpa ?? 0) > scale) {
+    const maxGpa = GRADE_MAX[scale];
+
+    if ((requirement.value?.minGpa ?? 0) > maxGpa) {
       fail(
         "변경할 수 없습니다. 졸업 요건의 최저 평균 평점이 새로운 만점을 초과합니다."
       );
       return;
     }
 
-    if ((goal.value.targetGpa ?? 0) > scale) {
+    if ((goal.value.targetGpa ?? 0) > maxGpa) {
       fail(
         "변경할 수 없습니다. 목표 평점이 새로운 만점을 초과합니다."
       );
@@ -126,31 +147,21 @@ export default function SettingsPage() {
           maxWidth: 480,
         }}
       >
-        <label>
-          <input
-            type="radio"
-            name="gradeScale"
-            checked={scale === 4.5}
-            onChange={() => {
-              setScale(4.5);
-              setMessage("");
-            }}
-          />
-          {" "}4.5점 만점
-        </label>
-
-        <label>
-          <input
-            type="radio"
-            name="gradeScale"
-            checked={scale === 4.3}
-            onChange={() => {
-              setScale(4.3);
-              setMessage("");
-            }}
-          />
-          {" "}4.3점 만점
-        </label>
+        {SCALE_OPTIONS.map((option) => (
+          <label key={option}>
+            <input
+              type="radio"
+              name="gradeScale"
+              checked={scale === option}
+              onChange={() => {
+                setScale(option);
+                setMessage("");
+              }}
+            />
+            {" "}
+            {GRADE_SCALE_LABELS[option]}
+          </label>
+        ))}
 
         <div
           style={{
@@ -162,7 +173,9 @@ export default function SettingsPage() {
           <p>
             현재 성적 체계:{" "}
             <strong>
-              {settings.value.gradeScale}점 만점
+              {GRADE_SCALE_LABELS[
+                settings.value.gradeScale
+              ]}
             </strong>
           </p>
 
@@ -171,30 +184,56 @@ export default function SettingsPage() {
             <strong>
               {currentGpa === null
                 ? "평점 없음"
-                : `${currentGpa.toFixed(2)} / ${settings.value.gradeScale}`}
+                : `${currentGpa.toFixed(2)} / ${
+                    GRADE_MAX[settings.value.gradeScale]
+                  }`}
             </strong>
           </p>
 
-          <p>선택한 체계의 성적 목록</p>
+          <p>
+            변경 후 예상 평균 평점:{" "}
+            <strong>
+              {courses.value.some(
+                (c) =>
+                  c.grade !== undefined &&
+                  !GRADE_OPTIONS[scale].includes(c.grade)
+              )
+                ? "변경 불가"
+                : previewGpa === null
+                ? "평점 없음"
+                : `${previewGpa.toFixed(2)} / ${
+                    GRADE_MAX[scale]
+                  }`}
+            </strong>
+          </p>
+
+          <p>선택한 체계의 성적 환산표</p>
 
           <div
             style={{
-              display: "flex",
-              flexWrap: "wrap",
-              gap: 6,
+              display: "grid",
+              gridTemplateColumns: "repeat(3, 1fr)",
+              gap: 8,
             }}
           >
             {GRADE_OPTIONS[scale].map((grade) => (
-              <span
+              <div
                 key={grade}
                 style={{
                   border: "1px solid #ccc",
-                  borderRadius: 4,
-                  padding: "4px 8px",
+                  borderRadius: 6,
+                  padding: 8,
+                  textAlign: "center",
                 }}
               >
-                {grade}
-              </span>
+                <strong>{grade}</strong>
+
+                <div style={{ fontSize: 13 }}>
+                  {GRADE_POINTS[scale][grade] === undefined
+                    ? "평점 제외"
+                    : GRADE_POINTS[scale][grade]?.toFixed(1)}
+                </div>
+              </div>
             ))}
           </div>
         </div>
