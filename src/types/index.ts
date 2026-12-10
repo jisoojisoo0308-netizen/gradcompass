@@ -190,6 +190,7 @@ previousDepartment?: string;
 recognizedCredits?: number;
 recognizedMajorCredits?: number;
 recognizedGeneralCredits?: number;
+includeRecognizedCredits?: boolean;
 }
 
 export interface FeatureSettings {

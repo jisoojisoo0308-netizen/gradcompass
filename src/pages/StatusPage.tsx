@@ -1,3 +1,7 @@
+import {
+  getTransferCredits,
+  calcRemainingCredits,
+} from "../utils/transferCredits";
 import { Link } from "react-router-dom";
 import { useLocalStorage } from "../hooks/useLocalStorage";
 import { STORAGE_KEYS } from "../data/storageKeys";
@@ -226,7 +230,15 @@ const effectiveCertification = {
   
 
   const totalRequired = req?.totalCredits ?? 0;
+const recognizedTotal = getTransferCredits(
+  settings.value.profile
+);
 
+const transferRemaining = calcRemainingCredits(
+  totalRequired,
+  earned,
+  recognizedTotal
+);
   const creditProgress = calcProgress(
     earned,
     totalRequired
@@ -344,6 +356,41 @@ const certificationResult = calcCertification(
     }}
   >
     <h3>편입 인정 학점 관리</h3>
+
+<div
+  style={{
+    padding: "20px",
+    margin: "16px 0",
+    background: "#eef2ff",
+    color: "#3730a3",
+    borderRadius: "12px",
+  }}
+>
+  <small>인정 학점 포함 예상 이수 학점</small>
+
+  <h2>{earned + recognizedTotal}학점</h2>
+
+  <p>현재 이수 학점: {earned}학점</p>
+ <p>추가 합산 인정 학점: {recognizedTotal}학점</p>
+
+<p>
+  계산 방식:{" "}
+  {transferProfile?.includeRecognizedCredits
+    ? "인정 학점 별도 합산"
+    : "인정 학점 추가 합산 안 함"}
+</p>
+
+  <strong>
+    {totalRequired > 0
+      ? `예상 잔여 학점: ${transferRemaining}학점`
+      : "졸업 목표 학점을 먼저 설정해 주세요."}
+  </strong>
+
+  <p style={{ fontSize: "12px" }}>
+    기존 이수 과목에 인정 학점이 포함되지
+    않았다는 전제하에 계산한 참고 수치입니다.
+  </p>
+</div>
 
     <div
       style={{

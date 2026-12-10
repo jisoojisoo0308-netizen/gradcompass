@@ -178,7 +178,8 @@ const [recognizedCredits, setRecognizedCredits] =
 
 const [recognizedGeneralCredits, setRecognizedGeneralCredits] =
   useState(String(profile?.recognizedGeneralCredits ?? 0));
-
+const [includeRecognizedCredits, setIncludeRecognizedCredits] =
+  useState(profile?.includeRecognizedCredits ?? false);
   const [gradeScale, setGradeScale] =
     useState<GradeScale>(saved.gradeScale);
 
@@ -388,6 +389,9 @@ const visibleUniversities = Array.from(
     }
 
     const nextProfile: UserProfile = {
+      includeRecognizedCredits:
+  admissionType === "transfer" &&
+  includeRecognizedCredits,
       recognizedMajorCredits:
   admissionType === "transfer"
     ? Number(recognizedMajorCredits)
@@ -804,6 +808,30 @@ recognizedCredits:
 
 {admissionType === "transfer" && (
   <>
+  <div className="ob-field">
+  <label>인정 학점 계산 방식</label>
+
+  <select
+    value={includeRecognizedCredits ? "include" : "exclude"}
+    onChange={(e) =>
+      setIncludeRecognizedCredits(
+        e.target.value === "include"
+      )
+    }
+  >
+    <option value="exclude">
+      기존 이수 과목에 이미 포함되어 있음
+    </option>
+
+    <option value="include">
+      기존 이수 과목과 별도로 합산
+    </option>
+  </select>
+
+  <small>
+    학점이 중복 계산되지 않도록 선택해 주세요.
+  </small>
+</div>
     <div className="ob-field">
       <label>전공 인정 학점</label>
       <input
