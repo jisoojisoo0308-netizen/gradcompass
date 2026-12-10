@@ -1,3 +1,4 @@
+import GraduationActions from "../components/GraduationActions";
 import PremiumGate from "../components/PremiumGate";
 import AcademicStrategy from "../components/AcademicStrategy";import {
   getTransferCredits,
@@ -505,7 +506,7 @@ const certificationResult = calcCertification(
           졸업 요건 수정
         </Link>
       </header>
-
+<GraduationActions unmet={graduation.unmet} />
       {/* 졸업 가능 여부 */}
 
       <section

@@ -168,25 +168,28 @@ export function evaluateGraduation(
   }
 
   // 편입 인정 학점의 세부 이수 구분 확인
-  if (recognizedCredits > 0) {
-    return {
-      status: "unknown",
-      unmet: [
-        ...unmet,
-        "편입 인정 학점이 총 졸업학점에 반영되었습니다. 전공·교양별 인정 범위와 필수 과목 대체 여부는 대학의 공식 기준을 확인해 주세요.",
-      ],
-    };
-  }
+if (recognizedCredits > 0) {
+  return {
+    status: "unknown",
+    unmet: [
+      ...unmet,
+      `편입 인정 학점 ${recognizedCredits}학점이 총 졸업학점에 반영되었습니다.`,
+      "전공·교양별 인정 범위 및 필수 과목 대체 여부는 추가 확인이 필요합니다.",
+    ],
+  };
+}
 
   // 설정된 요건 충족 시 공식 확인 안내
-  if (unmet.length === 0) {
-    return {
-      status: "unknown",
-      unmet: [
-        "설정된 졸업 요건을 모두 충족했습니다. 최종 졸업 가능 여부는 대학의 공식 기준을 확인해 주세요.",
-      ],
-    };
-  }
+ if (unmet.length === 0) {
+  return {
+    status: "unknown",
+    unmet: [
+      "현재 등록된 졸업요건을 모두 충족했습니다.",
+      "미등록 필수 과목, 졸업인증 및 학과별 추가 요건이 있는지 확인해 주세요.",
+      "최종 졸업 가능 여부는 대학의 공식 졸업사정 결과를 기준으로 판단해야 합니다.",
+    ],
+  };
+}
 
   return {
     status: "ineligible",

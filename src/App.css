@@ -833,3 +833,101 @@
   opacity: 0.5;
   cursor: not-allowed;
 }
+/* 졸업 준비 가이드 */
+
+.graduation-actions {
+  padding: 24px;
+  margin: 24px 0;
+  background: #fff;
+  border: 1px solid #e2e8f0;
+  border-radius: 18px;
+}
+
+.ga-eyebrow {
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: 1.8px;
+  color: #7c3aed;
+}
+
+.graduation-actions h3 {
+  margin: 10px 0;
+  font-size: 21px;
+  font-weight: 800;
+  color: #1e293b;
+}
+
+.ga-description {
+  font-size: 13px;
+  color: #64748b;
+  line-height: 1.8;
+  margin-bottom: 22px;
+}
+
+.ga-list {
+  display: grid;
+  gap: 12px;
+}
+
+.ga-item {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  padding: 16px;
+  background: #f8fafc;
+  border: 1px solid #e2e8f0;
+  border-radius: 12px;
+}
+
+.ga-number {
+  font-size: 15px;
+  font-weight: 800;
+  color: #7c3aed;
+}
+
+.ga-content {
+  flex: 1;
+  font-size: 14px;
+  line-height: 1.7;
+  color: #334155;
+}
+
+.ga-link {
+  padding: 10px 14px;
+  border-radius: 8px;
+  background: #ede9fe;
+  color: #6d28d9;
+  text-decoration: none;
+  font-size: 12px;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.ga-link:hover {
+  background: #ddd6fe;
+}
+
+.ga-notice {
+  margin: 18px 0 0;
+  color: #94a3b8;
+  font-size: 12px;
+  line-height: 1.7;
+}
+
+@media (max-width: 600px) {
+  .graduation-actions {
+    padding: 16px;
+  }
+
+  .ga-item {
+    flex-wrap: wrap;
+  }
+
+  .ga-content {
+    min-width: 70%;
+  }
+
+  .ga-link {
+    margin-left: auto;
+  }
+}
