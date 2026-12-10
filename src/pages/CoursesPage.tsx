@@ -1,3 +1,4 @@
+import BulkCourseImport from "../components/BulkCourseImport";
 import { useState } from "react";
 import { useLocalStorage } from "../hooks/useLocalStorage";
 import { STORAGE_KEYS } from "../data/storageKeys";
@@ -305,6 +306,17 @@ department={settings.value.profile?.department ?? ""}
       <section className="cp-card">
         <div className="cp-section-heading">
           <div>
+            <BulkCourseImport
+  categories={categories}
+  scale={scale}
+  existing={courses.value}
+  onImport={(newCourses) =>
+    courses.update([
+      ...courses.value,
+      ...newCourses,
+    ])
+  }
+/>
             <h3>과목 목록</h3>
             <p>학기 및 이수 구분별로 과목을 확인하세요.</p>
           </div>

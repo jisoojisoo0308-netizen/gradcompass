@@ -599,3 +599,115 @@
   font-size: 12px;
   color: #64748b;
 }
+/* 성적표 일괄 등록 */
+
+.bulk-import {
+  background: #fff;
+  border: 1px solid #e2e8f0;
+  border-radius: 18px;
+  padding: 24px;
+  margin: 24px 0;
+}
+
+.bulk-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+}
+
+.bulk-header h3 {
+  font-size: 18px;
+  font-weight: 800;
+  margin: 0 0 8px;
+  color: #1e293b;
+}
+
+.bulk-header p,
+.bulk-content p {
+  font-size: 13px;
+  color: #64748b;
+  line-height: 1.7;
+  margin: 0;
+}
+
+.bulk-content {
+  display: grid;
+  gap: 16px;
+  margin-top: 24px;
+}
+
+.bulk-format {
+  background: #f5f3ff;
+  color: #6d28d9;
+  padding: 14px;
+  border-radius: 10px;
+  font-size: 13px;
+  font-weight: 700;
+  line-height: 1.8;
+}
+
+.bulk-content textarea {
+  width: 100%;
+  box-sizing: border-box;
+  padding: 16px;
+  border: 1px solid #cbd5e1;
+  border-radius: 12px;
+  font-size: 14px;
+  line-height: 1.8;
+  color: #1e293b;
+  background: #fff;
+  resize: vertical;
+}
+
+.bulk-content textarea:focus {
+  outline: 2px solid #a78bfa;
+}
+
+.bulk-errors {
+  padding: 14px;
+  border-radius: 10px;
+  background: #fef2f2;
+}
+
+.bulk-errors p {
+  color: #dc2626;
+}
+
+.bulk-preview {
+  display: grid;
+  gap: 12px;
+  padding: 16px;
+  background: #f8fafc;
+  border-radius: 12px;
+}
+
+.bulk-preview-row {
+  display: grid;
+  grid-template-columns: 1fr 70px 60px;
+  align-items: center;
+  gap: 10px;
+  padding: 12px;
+  background: #fff;
+  border-radius: 8px;
+  font-size: 13px;
+}
+
+.bulk-message {
+  font-weight: 700;
+}
+
+.bulk-content button:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+@media (max-width: 600px) {
+  .bulk-import {
+    padding: 16px;
+  }
+
+  .bulk-header {
+    flex-wrap: wrap;
+  }
+}
