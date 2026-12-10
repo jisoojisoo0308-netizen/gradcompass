@@ -1,3 +1,5 @@
+
+import { isPremiumUser } from "../utils/premium";
 import AccountButton from "./AccountButton";
 import type {
   UserProfile,
@@ -17,7 +19,8 @@ import "../App.css";
 
 const ICON_PATHS: Record<string, string> = {
   "/premium":
-  "M12 3l2.5 5.5 6 .8-4.3 4.2 1 6L12 16.7 6.8 19.5l1-6L3.5 9.3l6-.8L12 3z",
+    "M12 3l2.5 5.5 6 .8-4.3 4.2 1 6L12 16.7 6.8 19.5l1-6L3.5 9.3l6-.8L12 3z",
+
   "/":
     "M3 3h7v7H3z M14 3h7v7h-7z M3 14h7v7H3z M14 14h7v7h-7z",
 
@@ -33,7 +36,7 @@ const ICON_PATHS: Record<string, string> = {
   "/goal":
     "M12 22a10 10 0 1 0 0-20 10 10 0 0 0 0 20z M12 18a6 6 0 1 0 0-12 6 6 0 0 0 0 12z M12 14a2 2 0 1 0 0-4 2 2 0 0 0 0 4z",
 
-      "/comparison":
+  "/comparison":
     "M3 7h18 M17 3l4 4-4 4 M21 17H3 M7 13l-4 4 4 4",
 
   "/certs":
@@ -86,6 +89,7 @@ function Icon({
     </svg>
   );
 }
+
 const NAV_GROUPS = [
   {
     title: "OVERVIEW",
@@ -121,6 +125,7 @@ const NAV_GROUPS = [
     paths: ["/settings"],
   },
 ];
+
 // 메뉴와 사용자 기능 설정 연결
 
 const FEATURE_MENU_MAP: Record<
@@ -143,6 +148,8 @@ export default function Layout({
 
   const [mobileOpen, setMobileOpen] =
     useState(false);
+
+  const premium = isPremiumUser();
 
   // 사용자가 활성화한 메뉴만 표시
 
@@ -270,8 +277,6 @@ export default function Layout({
                 group.paths.includes(item.path)
               );
 
-            // 표시할 메뉴가 없으면 그룹도 숨김
-
             if (groupItems.length === 0) {
               return null;
             }
@@ -364,12 +369,44 @@ export default function Layout({
               {today}
             </div>
 
-            <div
-              className="app-avatar"
-              title="나의 학업 공간"
+            {/* 이용권 상태 */}
+
+            <NavLink
+              to="/premium"
+              title="이용권 관리"
+              style={{
+                display: "inline-flex",
+                alignItems: "center",
+                justifyContent: "center",
+                gap: "5px",
+                padding: "6px 12px",
+                borderRadius: "20px",
+                background: premium
+                  ? "#ede9fe"
+                  : "#f1f5f9",
+                color: premium
+                  ? "#6d28d9"
+                  : "#64748b",
+                border: premium
+                  ? "1px solid #ddd6fe"
+                  : "1px solid #e2e8f0",
+                fontSize: "11px",
+                fontWeight: 700,
+                letterSpacing: "0.5px",
+                whiteSpace: "nowrap",
+                textDecoration: "none",
+              }}
             >
-              <Icon name="user" size={20} />
-            </div>
+              {premium && (
+                <Icon name="/premium" size={14} />
+              )}
+
+              {premium ? "PREMIUM" : "FREE"}
+            </NavLink>
+
+            {/* 로그인 및 로그아웃 */}
+
+            <AccountButton />
           </div>
         </header>
 
@@ -380,17 +417,7 @@ export default function Layout({
             key={location.pathname}
             className="app-page"
           >
-          <div
-  style={{
-    display: "flex",
-    justifyContent: "flex-end",
-    padding: "12px 24px",
-  }}
->
-  <AccountButton />
-</div>
-
-<Outlet />
+            <Outlet />
           </div>
         </main>
       </div>

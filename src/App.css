@@ -474,3 +474,53 @@
   opacity: 0.65;
   margin-top: 2px;
 }
+
+/* GradCompass 모바일 헤더 최적화 */
+
+.app-topbar-right {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.app-topbar-left {
+  min-width: 0;
+}
+
+@media (max-width: 768px) {
+  .app-topbar-right {
+    gap: 8px;
+  }
+
+  .app-topbar-right .app-today {
+    display: none;
+  }
+
+  .app-breadcrumb-home,
+  .app-breadcrumb-separator {
+    display: none;
+  }
+
+  .app-topbar-right button {
+    font-size: 12px;
+    padding: 6px 10px;
+    white-space: nowrap;
+  }
+}
+
+@media (max-width: 480px) {
+  .app-topbar {
+    padding: 12px;
+    gap: 8px;
+  }
+
+  .app-topbar-right {
+    gap: 6px;
+    flex-wrap: wrap;
+    justify-content: flex-end;
+  }
+
+  .app-breadcrumb strong {
+    font-size: 13px;
+  }
+}
