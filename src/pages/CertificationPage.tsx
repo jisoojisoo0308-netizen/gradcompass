@@ -1,3 +1,7 @@
+import {
+  HANNAM_CERTIFICATION_RULES,
+  type CertificationRuleYear,
+} from "../data/hannamCertificationRules";
 import { useState } from "react";
 import type { FormEvent } from "react";
 import { useLocalStorage } from "../hooks/useLocalStorage";
@@ -146,6 +150,22 @@ function getLanguagePoints(
 }
 
 export default function CertificationPage() {
+  const [ruleYear, setRuleYear] =
+  useState<CertificationRuleYear>(() =>
+    localStorage.getItem("gc_certification_rule_year") === "2025"
+      ? 2025
+      : 2026
+  );
+
+const activeRules = HANNAM_CERTIFICATION_RULES[ruleYear];
+
+function changeRuleYear(year: CertificationRuleYear) {
+  setRuleYear(year);
+  localStorage.setItem(
+    "gc_certification_rule_year",
+    String(year)
+  );
+}
   const certification =
     useLocalStorage<CertificationData>(
       STORAGE_KEYS.certification,
@@ -632,6 +652,46 @@ export default function CertificationPage() {
 
   return (
     <div>
+
+{isHannam && (
+  <section style={cardStyle}>
+    <h3>졸업인증제 적용 기준</h3>
+
+    <select
+      value={ruleYear}
+      onChange={(e) =>
+        changeRuleYear(
+          Number(e.target.value) as CertificationRuleYear
+        )
+      }
+      style={{
+        padding: 12,
+        width: "100%",
+        borderRadius: 8,
+        border: "1px solid #ddd",
+      }}
+    >
+      <option value={2025}>2025년 기준</option>
+      <option value={2026}>2026년 개정 기준</option>
+    </select>
+
+    <p>총 목표 점수: {activeRules.totalPoints}점</p>
+    <p>필수 영역: {activeRules.mandatoryPoints}점</p>
+    <p>선택 영역: {activeRules.optionalPoints}점</p>
+
+    <hr />
+
+    <p>MIS-DAY: 회당 {activeRules.misDay}점</p>
+    <p>교외 공모전: {activeRules.externalCompetition}점</p>
+    <p>교내 공모전: {activeRules.internalCompetition}점</p>
+    <p>취업교육: {activeRules.employmentEducation}점</p>
+
+    <small style={{ color: "#64748b" }}>
+      선택한 기준은 참고용이며 기존 활동 점수는 변경되지 않습니다.
+    </small>
+  </section>
+)}
+
       <h2>졸업인증제</h2>
 
       <p>

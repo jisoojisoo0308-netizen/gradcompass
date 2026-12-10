@@ -163,6 +163,21 @@ export default function OnboardingPage() {
 
   const [additionalMajor, setAdditionalMajor] =
     useState(profile?.additionalMajor ?? "");
+    const [admissionType, setAdmissionType] =
+  useState<"freshman" | "transfer">(
+    profile?.admissionType ?? "freshman"
+  );
+
+const [previousDepartment, setPreviousDepartment] =
+  useState(profile?.previousDepartment ?? "");
+
+const [recognizedCredits, setRecognizedCredits] =
+  useState(String(profile?.recognizedCredits ?? 0));
+  const [recognizedMajorCredits, setRecognizedMajorCredits] =
+  useState(String(profile?.recognizedMajorCredits ?? 0));
+
+const [recognizedGeneralCredits, setRecognizedGeneralCredits] =
+  useState(String(profile?.recognizedGeneralCredits ?? 0));
 
   const [gradeScale, setGradeScale] =
     useState<GradeScale>(saved.gradeScale);
@@ -258,6 +273,40 @@ const visibleUniversities = Array.from(
     }
 
     if (currentStep === 1) {
+      if (admissionType === "transfer") {
+  const total = Number(recognizedCredits);
+  const major = Number(recognizedMajorCredits);
+  const general = Number(recognizedGeneralCredits);
+
+  if (
+    !recognizedMajorCredits.trim() ||
+    !recognizedGeneralCredits.trim() ||
+    [major, general].some(
+      (value) =>
+        !Number.isFinite(value) ||
+        value < 0 ||
+        !Number.isInteger(value * 2)
+    )
+  ) {
+    return "전공·교양 인정 학점을 올바르게 입력해 주세요.";
+  }
+
+  if (major + general > total) {
+    return "전공·교양 인정 학점의 합계가 전체 인정 학점을 초과할 수 없습니다.";
+  }
+}
+      if (admissionType === "transfer") {
+  const credits = Number(recognizedCredits);
+
+  if (
+    !recognizedCredits.trim() ||
+    !Number.isFinite(credits) ||
+    credits < 0 ||
+    !Number.isInteger(credits * 2)
+  ) {
+    return "인정 학점을 0 이상의 0.5학점 단위로 입력해 주세요.";
+  }
+}
       if (
         majorType !== "single" &&
         !additionalMajor.trim()
@@ -339,6 +388,21 @@ const visibleUniversities = Array.from(
     }
 
     const nextProfile: UserProfile = {
+      recognizedMajorCredits:
+  admissionType === "transfer"
+    ? Number(recognizedMajorCredits)
+    : 0,
+
+recognizedGeneralCredits:
+  admissionType === "transfer"
+    ? Number(recognizedGeneralCredits)
+    : 0,
+      admissionType,
+previousDepartment: previousDepartment.trim() || undefined,
+recognizedCredits:
+  admissionType === "transfer"
+    ? Number(recognizedCredits)
+    : 0,
       university: universityName,
       department: department.trim(),
       admissionYear,
@@ -703,6 +767,87 @@ const visibleUniversities = Array.from(
                   나의 대학생활에 맞는 학업 정보를 설정합니다.
                 </p>
               </div>
+
+<div className="ob-field">
+  <label>입학 유형</label>
+  <select
+    value={admissionType}
+    onChange={(e) =>
+      setAdmissionType(
+        e.target.value as "freshman" | "transfer"
+      )
+    }
+  >
+    <option value="freshman">신입학</option>
+    <option value="transfer">편입학</option>
+  </select>
+</div>
+
+{admissionType === "transfer" && (
+  <div className="ob-field">
+    <label>편입 인정 학점</label>
+    <input
+      type="number"
+      min={0}
+      step={0.5}
+      value={recognizedCredits}
+      onChange={(e) =>
+        setRecognizedCredits(e.target.value)
+      }
+      placeholder="대학에서 인정받은 학점"
+    />
+    <small>
+      대학에서 공식적으로 인정받은 학점을 입력해 주세요.
+    </small>
+  </div>
+)}
+
+{admissionType === "transfer" && (
+  <>
+    <div className="ob-field">
+      <label>전공 인정 학점</label>
+      <input
+        type="number"
+        min={0}
+        step={0.5}
+        value={recognizedMajorCredits}
+        onChange={(e) =>
+          setRecognizedMajorCredits(e.target.value)
+        }
+      />
+    </div>
+
+    <div className="ob-field">
+      <label>교양 인정 학점</label>
+      <input
+        type="number"
+        min={0}
+        step={0.5}
+        value={recognizedGeneralCredits}
+        onChange={(e) =>
+          setRecognizedGeneralCredits(e.target.value)
+        }
+      />
+    </div>
+
+    <small>
+      전공 및 교양 인정 학점은 전체 인정 학점에
+      포함되는 학점입니다.
+    </small>
+  </>
+)}
+
+<div className="ob-field">
+  <label>전과 이전 학과 (선택)</label>
+  <input
+    type="text"
+    value={previousDepartment}
+    onChange={(e) =>
+      setPreviousDepartment(e.target.value)
+    }
+    placeholder="전과 경험이 있는 경우 입력"
+  />
+</div>
 
               <div className="ob-field">
                 <label>현재 학년</label>

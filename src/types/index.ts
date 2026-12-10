@@ -185,6 +185,11 @@ export interface UserProfile {
   academicStatus: AcademicStatus;
   majorType: MajorType;
   additionalMajor?: string;
+  admissionType?: "freshman" | "transfer";
+previousDepartment?: string;
+recognizedCredits?: number;
+recognizedMajorCredits?: number;
+recognizedGeneralCredits?: number;
 }
 
 export interface FeatureSettings {

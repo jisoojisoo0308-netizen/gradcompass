@@ -171,6 +171,19 @@ export default function StatusPage() {
   const maxGpa = GRADE_MAX[scale];
   const gpa = calcGpa(courses.value, scale);
   const req = requirement.value;
+  const transferProfile = settings.value.profile;
+
+const isTransferStudent =
+  transferProfile?.admissionType === "transfer";
+
+const transferCredits =
+  transferProfile?.recognizedCredits ?? 0;
+
+const transferMajorCredits =
+  transferProfile?.recognizedMajorCredits ?? 0;
+
+const transferGeneralCredits =
+  transferProfile?.recognizedGeneralCredits ?? 0;
   const requiredCourseProgress = (req?.requiredCourseNames ?? []).map(
   (name) => ({
     name,
@@ -320,6 +333,97 @@ const certificationResult = calcCertification(
     )}
   </section>
 )}
+      
+{isTransferStudent && (
+  <section
+    style={{
+      padding: "24px",
+      marginBottom: "24px",
+      border: "1px solid #c7d2fe",
+      borderRadius: "16px",
+    }}
+  >
+    <h3>편입 인정 학점 관리</h3>
+
+    <div
+      style={{
+        display: "grid",
+        gridTemplateColumns:
+          "repeat(auto-fit, minmax(140px, 1fr))",
+        gap: "16px",
+        marginTop: "20px",
+      }}
+    >
+      {[
+        {
+          label: "전체 인정 학점",
+          value: transferCredits,
+        },
+        {
+          label: "전공 인정 학점",
+          value: transferMajorCredits,
+        },
+        {
+          label: "교양 인정 학점",
+          value: transferGeneralCredits,
+        },
+        {
+          label: "기타 인정 학점",
+          value: Math.max(
+            0,
+            transferCredits -
+              transferMajorCredits -
+              transferGeneralCredits
+          ),
+        },
+      ].map((item) => (
+        <div
+          key={item.label}
+          style={{
+            padding: "18px",
+            borderRadius: "12px",
+            border: "1px solid #e2e8f0",
+          }}
+        >
+          <small>{item.label}</small>
+          <h2>{item.value}학점</h2>
+        </div>
+      ))}
+    </div>
+
+    <p style={{ fontSize: "13px", marginTop: "16px" }}>
+      인정 학점은 중복 집계 방지를 위해 현재 이수 학점과
+      별도로 표시합니다.
+    </p>
+
+    <Link to="/settings">
+      편입 정보 수정 →
+    </Link>
+  </section>
+)}
+
+{transferProfile?.previousDepartment && (
+  <section
+    style={{
+      padding: "20px",
+      marginBottom: "20px",
+      border: "1px solid #ddd",
+      borderRadius: "12px",
+    }}
+  >
+    <h3>전과 이력</h3>
+    <p>
+      이전 학과: {transferProfile.previousDepartment}
+    </p>
+    <p>
+      현재 학과: {transferProfile.department}
+    </p>
+    <small>
+      전과 이전 과목의 인정 여부는 대학 규정을 확인해 주세요.
+    </small>
+  </section>
+)}
+
       <header className="sp-header">
         <div>
           <span className="sp-eyebrow">
