@@ -1,14 +1,17 @@
+
 import type {
   Course,
   Requirement,
   Certificate,
   GradeScale,
   CertificationData,
+  UserProfile,
 } from "../types";
 
 import { CHAPEL_CATEGORY_ID } from "../data/categories";
 import { sumEarnedCredits, calcGpa } from "./calc";
 import { calcCertification } from "./certification";
+import { getTransferCredits } from "./transferCredits";
 
 export interface GraduationResult {
   status: "eligible" | "ineligible" | "unknown";
@@ -41,7 +44,8 @@ export function evaluateGraduation(
   requirement: Requirement | null,
   certificates: Certificate[],
   scale: GradeScale,
-  certification?: CertificationData
+  certification?: CertificationData,
+  profile?: UserProfile
 ): GraduationResult {
   if (!requirement || requirement.totalCredits <= 0) {
     return {
@@ -52,8 +56,11 @@ export function evaluateGraduation(
 
   const unmet: string[] = [];
 
-  // 1. 총 졸업 학점
-  const earned = sumEarnedCredits(courses);
+  // 1. 총 졸업 학점 및 편입 인정 학점
+  const recognizedCredits = getTransferCredits(profile);
+
+  const earned =
+    sumEarnedCredits(courses) + recognizedCredits;
 
   if (earned < requirement.totalCredits) {
     unmet.push(
@@ -159,16 +166,30 @@ export function evaluateGraduation(
       );
     }
   }
-if (unmet.length === 0) {
+
+  // 편입 인정 학점의 세부 이수 구분 확인
+  if (recognizedCredits > 0) {
+    return {
+      status: "unknown",
+      unmet: [
+        ...unmet,
+        "편입 인정 학점이 총 졸업학점에 반영되었습니다. 전공·교양별 인정 범위와 필수 과목 대체 여부는 대학의 공식 기준을 확인해 주세요.",
+      ],
+    };
+  }
+
+  // 설정된 요건 충족 시 공식 확인 안내
+  if (unmet.length === 0) {
+    return {
+      status: "unknown",
+      unmet: [
+        "설정된 졸업 요건을 모두 충족했습니다. 최종 졸업 가능 여부는 대학의 공식 기준을 확인해 주세요.",
+      ],
+    };
+  }
+
   return {
-    status: "unknown",
-    unmet: [
-      "설정된 졸업 요건을 모두 충족했습니다. 최종 졸업 가능 여부는 대학의 공식 기준을 확인해 주세요.",
-    ],
+    status: "ineligible",
+    unmet,
   };
-}
-  return {
-  status: unmet.length === 0 ? "eligible" : "ineligible",
-  unmet,
-};
 }

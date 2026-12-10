@@ -1,3 +1,4 @@
+import { getTransferCredits } from "../utils/transferCredits";
 import { Link } from "react-router-dom";
 import { useLocalStorage } from "../hooks/useLocalStorage";
 import { STORAGE_KEYS } from "../data/storageKeys";
@@ -308,9 +309,9 @@ const calendarEnabled =
     targetGpa !== undefined &&
     currentGpa >= targetGpa;
 
-  const earnedCredits = sumEarnedCredits(
-    courses.value
-  );
+ const earnedCredits =
+  sumEarnedCredits(courses.value) +
+  getTransferCredits(settings.value?.profile);
 
   const requiredCredits =
     requirement.value?.totalCredits ?? 0;
@@ -367,12 +368,13 @@ const effectiveCertification = certification.value
 
 const graduationResult = effectiveRequirement
   ? evaluateGraduation(
-      courses.value,
-      effectiveRequirement,
-      certificates.value,
-      scale,
-      effectiveCertification
-    )
+  courses.value,
+  effectiveRequirement,
+  certificates.value,
+  scale,
+  effectiveCertification,
+  settings.value?.profile
+)
   : null;
 
   const graduationStatus =

@@ -240,10 +240,12 @@ const transferRemaining = calcRemainingCredits(
   earned,
   recognizedTotal
 );
-  const creditProgress = calcProgress(
-    earned,
-    totalRequired
-  );
+const totalEarned = earned + recognizedTotal;
+
+const creditProgress = calcProgress(
+  totalEarned,
+  totalRequired
+);
 
   const completedChapel = countChapelSemesters(
     courses.value
@@ -271,7 +273,8 @@ const certificationResult = calcCertification(
   effectiveRequirement,
   certificates.value,
   scale,
-  effectiveCertification
+  effectiveCertification,
+  settings.value.profile
 );
 
   const completedCategories =
@@ -560,7 +563,7 @@ const certificationResult = calcCertification(
           </div>
 
           <div className="sp-number">
-            {earned}<small>학점</small>
+           {totalEarned}<small>학점</small>
           </div>
 
           <p>
@@ -677,7 +680,7 @@ const certificationResult = calcCertification(
                 </div>
 
                 <div className="sp-ring-caption">
-                  <strong>{earned}</strong>
+                 <strong>{totalEarned}</strong>
                   <span> / {totalRequired}학점</span>
                 </div>
 
@@ -687,7 +690,7 @@ const certificationResult = calcCertification(
                 <div>
                   <span className="sp-dot purple" />
                   이수 완료
-                  <strong>{earned}학점</strong>
+                  <strong>{totalEarned}학점</strong>
                 </div>
 
                 <div>
