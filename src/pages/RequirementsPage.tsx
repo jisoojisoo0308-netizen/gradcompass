@@ -1,3 +1,4 @@
+import SmartRequirementPanel from "../components/SmartRequirementPanel";
 import { HANNAM_MIS_2025 } from "../data/hannamVerifiedRequirements";
 import { formatResearchDetails } from "../data/researchLabels";
 import {
@@ -1185,7 +1186,30 @@ extraConditions: extraConditions,
       </p>
     </section>
 )}
+<SmartRequirementPanel
+  profile={profile}
+  onApply={(values) => {
+    if (values.totalCredits !== undefined) {
+      setTotalCredits(String(values.totalCredits));
+    }
 
+    setCategoryCredits((prev) => {
+      const next = { ...prev };
+
+      categories.forEach((category) => {
+        if (values[category.id] !== undefined) {
+          next[category.id] = String(
+            values[category.id]
+          );
+        }
+      });
+
+      return next;
+    });
+
+    setErrors({});
+  }}
+/>
 <div className="rp-extra-grid"></div>  <div className="rp-extra-grid">
 
                 <div className="rp-extra-field">

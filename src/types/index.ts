@@ -141,6 +141,8 @@ export type LanguageExam =
   | "TOEIC Speaking";
 
 export interface CertificationActivity {
+  ruleYear?: 2025 | 2026;
+competitionScope?: "internal" | "external";
   id: string;
   name: string;
   type: CertificationActivityType;

@@ -1,3 +1,6 @@
+import {
+  HANNAM_CERTIFICATION_RULES,
+} from "../data/hannamCertificationRules";
 import type {
   CertificationData,
   CertificationActivityType,
@@ -60,6 +63,36 @@ export const HANNAM_ACTIVITY_POINTS: Partial<
 };
 
 // 활동명 비교를 위한 정리
+export function getHannamActivityPoints(
+  type: CertificationActivityType,
+  year: 2025 | 2026,
+  scope?: "internal" | "external"
+): number | undefined {
+  const rules = HANNAM_CERTIFICATION_RULES[year];
+
+  switch (type) {
+    case "misDay":
+      return rules.misDay;
+    case "counseling":
+      return rules.counseling;
+    case "studentCouncil":
+      return rules.studentCouncil;
+    case "club":
+      return rules.club;
+    case "education":
+      return rules.employmentEducation;
+    case "employment":
+      return rules.employment;
+    case "competition":
+      return scope === "internal"
+        ? rules.internalCompetition
+        : scope === "external"
+          ? rules.externalCompetition
+          : undefined;
+    default:
+      return undefined;
+  }
+}
 function normalizeName(name: string): string {
   return name.trim().replace(/\s+/g, "").toLowerCase();
 }
@@ -111,9 +144,13 @@ export function getRecognizedActivities(
       seen.add(key);
 
       // 활동별 기본 배점 제한
-      const fixedPoints =
-        HANNAM_ACTIVITY_POINTS[activity.type];
-
+    const fixedPoints = activity.ruleYear
+  ? getHannamActivityPoints(
+      activity.type,
+      activity.ruleYear,
+      activity.competitionScope
+    )
+  : HANNAM_ACTIVITY_POINTS[activity.type];
       if (fixedPoints !== undefined) {
         recognizedPoints = Math.min(
           recognizedPoints,

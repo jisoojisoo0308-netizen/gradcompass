@@ -711,3 +711,125 @@
     flex-wrap: wrap;
   }
 }
+/* 맞춤형 졸업요건 설정 */
+
+.smart-req {
+  padding: 24px;
+  border: 1px solid #ddd6fe;
+  border-radius: 18px;
+  background: #faf9ff;
+  margin-bottom: 24px;
+}
+
+.smart-req-tag {
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: 1.5px;
+  color: #7c3aed;
+}
+
+.smart-req h3 {
+  font-size: 20px;
+  color: #1e293b;
+  margin: 10px 0;
+}
+
+.smart-req p {
+  font-size: 13px;
+  color: #64748b;
+  line-height: 1.7;
+}
+
+.smart-req-notice {
+  padding: 12px;
+  background: #fff7ed;
+  color: #9a3412;
+  border-radius: 10px;
+  font-size: 12px;
+  line-height: 1.7;
+  margin: 16px 0;
+}
+
+.smart-req-summary {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 12px;
+  margin: 20px 0;
+}
+
+.smart-req-summary > div {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 18px;
+  border-radius: 12px;
+  background: white;
+  border: 1px solid #e2e8f0;
+}
+
+.smart-req-summary strong {
+  font-size: 25px;
+  color: #7c3aed;
+}
+
+.smart-req-summary span {
+  font-size: 12px;
+  color: #64748b;
+}
+
+.smart-req-list {
+  display: grid;
+  gap: 8px;
+}
+
+.smart-req-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 14px;
+  background: white;
+  border: 1px solid #e2e8f0;
+  border-radius: 10px;
+  cursor: pointer;
+}
+
+.smart-req-row > div {
+  flex: 1;
+  display: grid;
+  gap: 5px;
+}
+
+.smart-req-row strong {
+  font-size: 14px;
+  color: #334155;
+}
+
+.smart-req-row small {
+  font-size: 11px;
+  color: #64748b;
+}
+
+.smart-req-row b {
+  color: #7c3aed;
+  font-size: 15px;
+  white-space: nowrap;
+}
+
+.smart-req-row input {
+  accent-color: #7c3aed;
+  width: 17px;
+  height: 17px;
+}
+
+.smart-req-missing {
+  margin: 16px 0;
+  padding: 16px;
+  border-radius: 10px;
+  background: #f1f5f9;
+  font-size: 13px;
+}
+
+.smart-req button:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
