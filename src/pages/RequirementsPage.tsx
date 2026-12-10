@@ -1,3 +1,4 @@
+import { HANNAM_MIS_2025 } from "../data/hannamVerifiedRequirements";
 import { formatResearchDetails } from "../data/researchLabels";
 import {
   getResearchCreditSuggestions,
@@ -655,6 +656,7 @@ extraConditions: extraConditions,
       <p>봉사활동: 신입생 40시간 / 편입생 20시간</p>
 
       <button
+      disabled={true}
         type="button"
         onClick={() => {
           if (
@@ -1149,6 +1151,41 @@ extraConditions: extraConditions,
     ))}
   </section>
 )}
+{profile?.university === HANNAM_MIS_2025.university &&
+  profile?.department === HANNAM_MIS_2025.department &&
+  profile?.admissionYear === HANNAM_MIS_2025.admissionYear &&
+  profile?.majorType === "single" && (
+    <section
+      style={{
+        padding: 24,
+        margin: "20px 0",
+        border: "1px solid #c7d2fe",
+        borderRadius: 12,
+      }}
+    >
+      <h3>한남대학교 경영정보학과</h3>
+      <p>2025학번 · 단일전공 · 조사 자료</p>
+
+      <p>
+        총 졸업학점: {HANNAM_MIS_2025.totalCredits}학점
+      </p>
+      <p>
+        전공기초필수: {HANNAM_MIS_2025.majorFoundationCredits}학점
+      </p>
+      <p>
+        전공필수: {HANNAM_MIS_2025.majorRequiredCredits}학점
+      </p>
+      <p>
+        교양 합계: {HANNAM_MIS_2025.generalMinimumTotalCredits}학점
+      </p>
+
+      <p style={{ color: "#64748b", fontSize: 13 }}>
+        공식 원문 재확인이 필요한 참고 자료입니다.
+        확인되지 않은 요건은 자동 적용하지 않습니다.
+      </p>
+    </section>
+)}
+
 <div className="rp-extra-grid"></div>  <div className="rp-extra-grid">
 
                 <div className="rp-extra-field">
