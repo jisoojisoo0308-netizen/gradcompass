@@ -1,4 +1,10 @@
+import type {
+  UserProfile,
+  FeatureSettings,
+} from "../types";
+
 import { useState } from "react";
+
 import {
   NavLink,
   Outlet,
@@ -23,6 +29,9 @@ const ICON_PATHS: Record<string, string> = {
 
   "/goal":
     "M12 22a10 10 0 1 0 0-20 10 10 0 0 0 0 20z M12 18a6 6 0 1 0 0-12 6 6 0 0 0 0 12z M12 14a2 2 0 1 0 0-4 2 2 0 0 0 0 4z",
+
+      "/comparison":
+    "M3 7h18 M17 3l4 4-4 4 M21 17H3 M7 13l-4 4 4 4",
 
   "/certs":
     "M12 16a7 7 0 1 0 0-14 7 7 0 0 0 0 14z M8 15l-2 7 6-3 6 3-2-7 M9 9l2 2 4-4",
@@ -80,7 +89,7 @@ const NAV_GROUPS = [
     title: "OVERVIEW",
     paths: ["/"],
   },
-  {
+    {
     title: "ACADEMIC",
     paths: [
       "/courses",
@@ -88,6 +97,10 @@ const NAV_GROUPS = [
       "/status",
       "/goal",
     ],
+  },
+  {
+    title: "ACADEMIC PLANNING",
+    paths: ["/comparison"],
   },
   {
     title: "CAREER & SCHEDULE",
@@ -103,11 +116,43 @@ const NAV_GROUPS = [
   },
 ];
 
-export default function Layout() {
+// 메뉴와 사용자 기능 설정 연결
+
+const FEATURE_MENU_MAP: Record<
+  string,
+  keyof FeatureSettings
+> = {
+  "/certs": "certificates",
+  "/certification": "certification",
+  "/calendar": "calendar",
+};
+
+export default function Layout({
+  profile,
+  features,
+}: {
+  profile?: UserProfile;
+  features?: FeatureSettings;
+}) {
   const location = useLocation();
 
   const [mobileOpen, setMobileOpen] =
     useState(false);
+
+  // 사용자가 활성화한 메뉴만 표시
+
+  const visibleNavItems = NAV_ITEMS.filter(
+    (item) => {
+      const feature =
+        FEATURE_MENU_MAP[item.path];
+
+      if (!feature) {
+        return true;
+      }
+
+      return features?.[feature] !== false;
+    }
+  );
 
   const currentPage =
     NAV_ITEMS.find(
@@ -175,39 +220,85 @@ export default function Layout() {
           </div>
         </NavLink>
 
+        {/* 사용자 프로필 */}
+
+        <div className="app-profile-card">
+          <div className="app-profile-avatar">
+            {profile ? (
+              profile.university.slice(0, 1)
+            ) : (
+              <Icon name="user" size={22} />
+            )}
+          </div>
+
+          <div className="app-profile-info">
+            <span className="app-profile-label">
+              MY PROFILE
+            </span>
+
+            <strong className="app-profile-university">
+              {profile?.university ?? "학교 미설정"}
+            </strong>
+
+            <span className="app-profile-department">
+              {profile?.department ?? "학과 미설정"}
+            </span>
+
+            {profile && (
+              <span className="app-profile-year">
+                {profile.admissionYear}학번 ·{" "}
+                {profile.currentGrade}학년
+              </span>
+            )}
+          </div>
+        </div>
+
+        {/* 사용자 맞춤형 메뉴 */}
+
         <nav
           className="app-nav"
           aria-label="주 메뉴"
         >
-          {NAV_GROUPS.map((group) => (
-            <div key={group.title}>
-              <div className="app-nav-heading">
-                {group.title}
-              </div>
-
-              {NAV_ITEMS.filter((item) =>
+          {NAV_GROUPS.map((group) => {
+            const groupItems =
+              visibleNavItems.filter((item) =>
                 group.paths.includes(item.path)
-              ).map((item) => (
-                <NavLink
-                  key={item.path}
-                  to={item.path}
-                  end
-                  className={({ isActive }) =>
-                    `app-nav-link ${
-                      isActive ? "active" : ""
-                    }`
-                  }
-                  onClick={() =>
-                    setMobileOpen(false)
-                  }
-                >
-                  <Icon name={item.path} />
+              );
 
-                  <span>{item.label}</span>
-                </NavLink>
-              ))}
-            </div>
-          ))}
+            // 표시할 메뉴가 없으면 그룹도 숨김
+
+            if (groupItems.length === 0) {
+              return null;
+            }
+
+            return (
+              <div key={group.title}>
+                <div className="app-nav-heading">
+                  {group.title}
+                </div>
+
+                {groupItems.map((item) => (
+                  <NavLink
+                    key={item.path}
+                    to={item.path}
+                    end
+                    className={({ isActive }) =>
+                      `app-nav-link ${
+                        isActive ? "active" : ""
+                      }`
+                    }
+                    onClick={() =>
+                      setMobileOpen(false)
+                    }
+                  >
+                    <Icon name={item.path} />
+
+                    <span>{item.label}</span>
+                  </NavLink>
+                ))}
+              </div>
+            );
+          })}
         </nav>
 
         <div className="app-sidebar-footer">

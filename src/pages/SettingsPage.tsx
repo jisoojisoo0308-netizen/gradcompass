@@ -1,3 +1,4 @@
+import { Link } from "react-router-dom";
 import { useState, useRef } from "react";
 import type { ChangeEvent } from "react";
 import { useLocalStorage } from "../hooks/useLocalStorage";
@@ -400,7 +401,236 @@ export default function SettingsPage() {
         성적 체계를 설정하고 대학생활 데이터를
         안전하게 관리하세요.
       </p>
+      {/* 사용자 프로필 관리 */}
 
+      <section style={cardStyle}>
+        <h3>👤 내 프로필</h3>
+
+        <p style={{ color: "#64748b" }}>
+          학교 정보와 맞춤형 학업 환경을 관리하세요.
+        </p>
+
+        {settings.value.profile ? (
+          <>
+            <div
+              style={{
+                display: "flex",
+                alignItems: "center",
+                gap: 18,
+                padding: 20,
+                borderRadius: 12,
+                backgroundColor: "#f8fafc",
+                border: "1px solid #e2e8f0",
+                marginBottom: 20,
+              }}
+            >
+              <div
+                style={{
+                  width: 60,
+                  height: 60,
+                  flexShrink: 0,
+                  borderRadius: 14,
+                  backgroundColor: "#304d80",
+                  color: "#fff",
+                  display: "flex",
+                  alignItems: "center",
+                  justifyContent: "center",
+                  fontSize: 26,
+                  fontWeight: 700,
+                }}
+              >
+                {settings.value.profile.university.slice(0, 1)}
+              </div>
+
+              <div>
+                <strong style={{ fontSize: 20 }}>
+                  {settings.value.profile.university}
+                </strong>
+
+                <div style={{ marginTop: 5 }}>
+                  {settings.value.profile.department}
+                </div>
+
+                <div
+                  style={{
+                    fontSize: 13,
+                    color: "#64748b",
+                    marginTop: 5,
+                  }}
+                >
+                  {settings.value.profile.admissionYear}학번
+                  {" · "}
+                  {settings.value.profile.currentGrade}학년
+                </div>
+              </div>
+            </div>
+
+            <div
+              style={{
+                display: "grid",
+                gridTemplateColumns:
+                  "repeat(auto-fit, minmax(180px, 1fr))",
+                gap: 12,
+                marginBottom: 20,
+              }}
+            >
+              {[
+                [
+                  "학적 상태",
+                  settings.value.profile.academicStatus === "enrolled"
+                    ? "재학"
+                    : settings.value.profile.academicStatus === "leave"
+                    ? "휴학"
+                    : "수료",
+                ],
+                [
+                  "전공 유형",
+                  settings.value.profile.majorType === "single"
+                    ? "단일전공"
+                    : settings.value.profile.majorType === "double"
+                    ? "복수전공"
+                    : "부전공",
+                ],
+                [
+                  "성적 체계",
+                  GRADE_SCALE_LABELS[settings.value.gradeScale],
+                ],
+                [
+                  "추가 전공",
+                  settings.value.profile.additionalMajor || "없음",
+                ],
+              ].map(([label, value]) => (
+                <div
+                  key={label}
+                  style={{
+                    padding: 16,
+                    border: "1px solid #e2e8f0",
+                    borderRadius: 10,
+                    backgroundColor: "#f8fafc",
+                  }}
+                >
+                  <div
+                    style={{
+                      fontSize: 13,
+                      color: "#64748b",
+                      marginBottom: 7,
+                    }}
+                  >
+                    {label}
+                  </div>
+
+                  <strong>{value}</strong>
+                </div>
+              ))}
+            </div>
+          </>
+        ) : (
+          <p style={{ color: "#64748b" }}>
+            아직 사용자 프로필이 설정되지 않았습니다.
+          </p>
+        )}
+
+        <Link
+          to="/onboarding"
+          style={{
+            ...buttonStyle,
+            display: "inline-block",
+            textDecoration: "none",
+            backgroundColor: "#304d80",
+          }}
+        >
+          {settings.value.profile
+            ? "프로필 수정하기 →"
+            : "프로필 설정하기 →"}
+        </Link>
+
+        <div
+          style={{
+            borderTop: "1px solid #e2e8f0",
+            marginTop: 24,
+            paddingTop: 20,
+          }}
+        >
+          <h4>맞춤형 기능 설정</h4>
+
+          <p
+            style={{
+              fontSize: 13,
+              color: "#64748b",
+            }}
+          >
+            프로필 수정 화면에서 필요한 기능을
+            자유롭게 설정할 수 있습니다.
+          </p>
+
+          {(
+            [
+              ["chapel", "채플 이수 관리"],
+              ["certification", "졸업인증제"],
+              ["certificates", "자격증 관리"],
+              ["calendar", "캘린더·일정"],
+            ] as const
+          ).map(([key, label]) => {
+            const enabled = settings.value.features?.[key];
+
+            return (
+              <div
+                key={key}
+                style={{
+                  display: "flex",
+                  alignItems: "center",
+                  justifyContent: "space-between",
+                  padding: "14px 0",
+                  borderBottom: "1px solid #f1f5f9",
+                }}
+              >
+                <span style={{ fontWeight: 500 }}>
+                  {label}
+                </span>
+
+                <span
+                  style={{
+                    padding: "5px 12px",
+                    borderRadius: 20,
+                    fontSize: 12,
+                    fontWeight: 600,
+                    backgroundColor:
+                      enabled === true
+                        ? "#dcfce7"
+                        : "#f1f5f9",
+                    color:
+                      enabled === true
+                        ? "#15803d"
+                        : "#64748b",
+                  }}
+                >
+                  {enabled === undefined
+                    ? "미설정"
+                    : enabled
+                    ? "사용 중"
+                    : "미사용"}
+                </span>
+              </div>
+            );
+          })}
+
+          <div
+            style={{
+              marginTop: 18,
+              padding: 14,
+              borderRadius: 10,
+              backgroundColor: "#eff6ff",
+              color: "#1e40af",
+              fontSize: 13,
+              lineHeight: 1.7,
+            }}
+          >
+            프로필이나 기능 사용 여부를 변경해도
+            기존에 등록한 과목, 성적, 자격증,
+            졸업인증 활동 및 일정은 삭제되지 않습니다.
+          </div>
+        </div>
+      </section>
       {/* 성적 체계 설정 */}
       <section style={cardStyle}>
         <h3>🎓 성적 체계 설정</h3>

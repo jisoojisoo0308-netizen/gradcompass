@@ -1,3 +1,4 @@
+import { UNIVERSITY_REQUIREMENTS } from "../data/universityRequirements";
 import { GRADE_MAX, GRADE_SCALE_LABELS } from "../data/grades";
 import { useState } from "react";
 import { useLocalStorage } from "../hooks/useLocalStorage";
@@ -24,6 +25,17 @@ export default function RequirementsPage() {
   );
 
   const saved = requirement.value;
+  const profile = settings.value.profile;
+
+const matchedPreset = UNIVERSITY_REQUIREMENTS.find(
+  (preset) =>
+    preset.university === profile?.university &&
+    preset.department === profile?.department &&
+    preset.admissionYear === profile?.admissionYear &&
+    preset.majorType === profile?.majorType
+);
+  const chapelEnabled =
+  settings.value.features?.chapel !== false;
 
   const categories = DEFAULT_CATEGORIES.map((category) => ({
     ...category,
@@ -122,7 +134,102 @@ export default function RequirementsPage() {
 
     clearMessage();
   };
+const handleLoadPreset = () => {
+  if (!matchedPreset) return;
 
+  if (
+    matchedPreset.sources.length === 0 ||
+    !matchedPreset.sources.every(
+      (source) => source.verification === "verified"
+    )
+  ) {
+    window.alert(
+      "공식 검증이 완료되지 않은 졸업 요건입니다."
+    );
+    return;
+  }
+
+  if (
+    matchedPreset.gradeScale !== undefined &&
+    matchedPreset.gradeScale !== settings.value.gradeScale
+  ) {
+    window.alert(
+      "프로필의 성적 체계를 먼저 확인해 주세요."
+    );
+    return;
+  }
+
+  const preset = matchedPreset.requirement;
+
+  if (
+    !categories.every((category) =>
+      preset.categories.some(
+        (item) => item.id === category.id
+      )
+    ) ||
+    preset.categories.some(
+      (item) =>
+        !categories.some(
+          (category) => category.id === item.id
+        )
+    )
+  ) {
+    window.alert(
+      "학점 분류 기준이 일치하지 않아 직접 설정이 필요합니다."
+    );
+    return;
+  }
+
+  if (
+    !window.confirm(
+      "공식 졸업 요건의 학점 및 추가 조건을 불러오시겠습니까?\n\n현재 입력값은 변경되지만 저장 버튼을 누르기 전까지 기존 저장 데이터는 유지됩니다."
+    )
+  ) {
+    return;
+  }
+
+  setTotalCredits(String(preset.totalCredits));
+
+  setCategoryCredits(
+    Object.fromEntries(
+      categories.map((category) => [
+        category.id,
+        String(
+          preset.categories.find(
+            (item) => item.id === category.id
+          )!.requiredCredits
+        ),
+      ])
+    )
+  );
+
+  setMinGpa(
+    String(preset.minGpa ?? saved?.minGpa ?? "")
+  );
+
+  setRequiredCertCount(
+    String(
+      preset.requiredCertCount ??
+      saved?.requiredCertCount ??
+      ""
+    )
+  );
+
+  setRequiredChapelSemesters(
+    String(
+      preset.requiredChapelSemesters ??
+      saved?.requiredChapelSemesters ??
+      ""
+    )
+  );
+
+  setErrors({});
+  setIsError(false);
+
+  setMessage(
+    "학점 및 추가 조건을 불러왔습니다. 내용을 확인한 후 저장해 주세요."
+  );
+};
   const handleReset = () => {
     if (
       isDirty &&
@@ -222,7 +329,7 @@ export default function RequirementsPage() {
     }
 
     // 필수 채플 이수 학기 검증
-    if (requiredChapelSemesters.trim()) {
+    if (chapelEnabled && requiredChapelSemesters.trim()) {
       const value = Number(requiredChapelSemesters);
 
       if (!Number.isInteger(value) || value < 0) {
@@ -334,7 +441,137 @@ export default function RequirementsPage() {
           </p>
         </div>
       </div>
+<section
+  className="rp-card"
+  style={{ marginBottom: "20px" }}
+>
+  <div className="rp-section-heading">
+    <div>
+      <span className="rp-eyebrow">
+        UNIVERSITY REQUIREMENTS
+      </span>
 
+      <h3>대학별 공식 졸업 요건</h3>
+
+      <p>
+        소속 대학과 입학 연도에 맞는
+        졸업 기준을 확인합니다.
+      </p>
+    </div>
+  </div>
+
+  {profile ? (
+    <>
+      <div className="rp-detail-row">
+        <span>대학교</span>
+        <strong>{profile.university}</strong>
+      </div>
+
+      <div className="rp-detail-row">
+        <span>학과</span>
+        <strong>{profile.department}</strong>
+      </div>
+
+      <div className="rp-detail-row">
+        <span>입학 연도</span>
+        <strong>{profile.admissionYear}학년도</strong>
+      </div>
+
+      <div className="rp-detail-row">
+        <span>공식 데이터</span>
+        <strong
+          style={{
+            color: matchedPreset
+              ? "#16a34a"
+              : "#d97706",
+          }}
+        >
+          {matchedPreset
+            ? "일치하는 자료 있음"
+            : "자료 수집 중"}
+        </strong>
+      </div>
+{matchedPreset && (
+  <div style={{ marginTop: "16px" }}>
+    <div className="rp-detail-row">
+      <span>총 졸업 필요 학점</span>
+      <strong>
+        {matchedPreset.requirement.totalCredits}학점
+      </strong>
+    </div>
+
+    <div className="rp-detail-row">
+      <span>자료 검증 상태</span>
+      <strong>
+        {matchedPreset.sources.length > 0 &&
+        matchedPreset.sources.every(
+          (source) =>
+            source.verification === "verified"
+        )
+          ? "공식 자료 확인 완료"
+          : "추가 확인 필요"}
+      </strong>
+    </div>
+
+    <div style={{ marginTop: "12px" }}>
+      {matchedPreset.sources.map((source, index) => (
+        <div
+          key={index}
+          style={{ marginBottom: "12px" }}
+        >
+          <a
+            href={source.url}
+            target="_blank"
+            rel="noopener noreferrer"
+          >
+            {source.title} ↗
+          </a>
+
+          <p style={{ fontSize: "12px" }}>
+            자료 수정일: {source.updatedAt ?? "미확인"}
+          </p>
+
+          <p style={{ fontSize: "12px" }}>
+            마지막 확인일: {source.checkedAt ?? "미확인"}
+          </p>
+        </div>
+      ))}
+    </div>
+
+    <button
+      type="button"
+      className="rp-primary"
+      onClick={handleLoadPreset}
+      disabled={
+        matchedPreset.sources.length === 0 ||
+        !matchedPreset.sources.every(
+          (source) =>
+            source.verification === "verified"
+        )
+      }
+      style={{ marginTop: "12px" }}
+    >
+      공식 졸업 요건 불러오기
+    </button>
+  </div>
+)}
+      {!matchedPreset && (
+        <div
+          className="rp-alert warning"
+          style={{ marginTop: "16px" }}
+        >
+          해당 대학·학과·입학 연도의 졸업 요건은
+          아직 등록되지 않았습니다.
+          기존 수동 설정 기능을 이용해 주세요.
+        </div>
+      )}
+    </>
+  ) : (
+    <div className="rp-alert warning">
+      프로필에서 대학과 학과 정보를 먼저 설정해 주세요.
+    </div>
+  )}
+</section>
       {requirement.error && (
         <div className="rp-alert error" role="alert">
           {requirement.error === "unavailable"
@@ -605,7 +842,12 @@ export default function RequirementsPage() {
                   </div>
                 </div>
 
-                <div className="rp-extra-field">
+               <div
+  className="rp-extra-field"
+  style={{
+    display: chapelEnabled ? undefined : "none",
+  }}
+>
 
                   <span className="rp-icon green">✓</span>
 
@@ -795,8 +1037,13 @@ export default function RequirementsPage() {
                 </strong>
               </div>
 
-              <div className="rp-detail-row">
-                <span>필수 채플</span>
+             <div
+  className="rp-detail-row"
+  style={{
+    display: chapelEnabled ? undefined : "none",
+  }}
+>
+  <span>필수 채플</span>
                 <strong>
                   {requiredChapelSemesters.trim()
                     ? `${requiredChapelSemesters}학기`

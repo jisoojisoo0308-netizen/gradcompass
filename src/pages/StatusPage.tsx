@@ -27,6 +27,8 @@ import {
   calcCertification,
 } from "../utils/certification";
 
+import "./StatusPage.css";
+
 const DEFAULT_SETTINGS: Settings = {
   schemaVersion: 1,
   gradeScale: 4.5,
@@ -38,6 +40,7 @@ interface ProgressProps {
   earned: number;
   required: number;
   unit?: string;
+  color?: string;
 }
 
 function ProgressItem({
@@ -45,71 +48,69 @@ function ProgressItem({
   earned,
   required,
   unit = "학점",
+  color = "#6366f1",
 }: ProgressProps) {
   const progress = calcProgress(earned, required);
 
   return (
-    <div
-      style={{
-        border: "1px solid #ddd",
-        borderRadius: 10,
-        padding: 16,
-      }}
-    >
-      <div
-        style={{
-          display: "flex",
-          justifyContent: "space-between",
-          alignItems: "center",
-          gap: 12,
-          flexWrap: "wrap",
-        }}
-      >
+    <div className="sp-progress-item">
+
+      <div className="sp-between">
         <strong>{name}</strong>
 
         <span
-          style={{
-            color: !progress.applicable
-              ? "#666"
+          className={`sp-badge ${
+            !progress.applicable
+              ? "neutral"
               : progress.shortage === 0
-              ? "#15803d"
-              : "#b45309",
-          }}
+              ? "success"
+              : "warning"
+          }`}
         >
           {!progress.applicable
             ? "해당 없음"
             : progress.shortage === 0
-            ? "충족"
-            : `${progress.shortage}${unit} 부족`}
+            ? "✓ 충족"
+            : `${progress.shortage.toLocaleString()}${unit} 부족`}
         </span>
       </div>
 
-      <p>
-        {earned.toLocaleString()} /{" "}
-        {required.toLocaleString()}{unit}
-      </p>
+      <div className="sp-progress-values">
+        <strong>{earned.toLocaleString()}</strong>
+
+        <span>
+          / {required.toLocaleString()}{unit}
+        </span>
+
+        {progress.applicable && (
+          <span className="sp-percent">
+            {progress.percent}%
+          </span>
+        )}
+      </div>
 
       {progress.applicable && (
-        <>
-          <progress
-            value={progress.percent}
-            max={100}
-            aria-label={`${name} 충족률`}
+        <div
+          className="sp-track"
+          role="progressbar"
+          aria-label={`${name} 충족률`}
+          aria-valuenow={progress.percent}
+          aria-valuemin={0}
+          aria-valuemax={100}
+        >
+          <div
+            className="sp-fill"
             style={{
-              width: "100%",
-              height: 16,
-              accentColor:
+              width: `${progress.percent}%`,
+              background:
                 progress.shortage === 0
-                  ? "#16a34a"
-                  : "#2563eb",
+                  ? "#10b981"
+                  : color,
             }}
           />
-
-          <p style={{ marginBottom: 0 }}>
-            충족률: <strong>{progress.percent}%</strong>
-          </p>
-        </>
+        </div>
       )}
+
     </div>
   );
 }
@@ -135,7 +136,6 @@ export default function StatusPage() {
     []
   );
 
-  // 졸업인증제 데이터 불러오기
   const certification =
     useLocalStorage<CertificationData>(
       STORAGE_KEYS.certification,
@@ -150,13 +150,17 @@ export default function StatusPage() {
     certification.error
   ) {
     return (
-      <div>
+      <div className="gc-status-page">
         <h2>졸업 현황</h2>
 
-        <p style={{ color: "crimson" }}>
+        <div className="sp-error" role="alert">
           저장된 데이터를 정상적으로 읽을 수 없습니다.
           저장소 상태를 확인해 주세요.
-        </p>
+        </div>
+
+        <Link to="/settings" className="sp-link">
+          설정·데이터 관리 →
+        </Link>
       </div>
     );
   }
@@ -166,6 +170,38 @@ export default function StatusPage() {
   const maxGpa = GRADE_MAX[scale];
   const gpa = calcGpa(courses.value, scale);
   const req = requirement.value;
+  const chapelEnabled =
+  settings.value.features?.chapel !== false;
+
+const certificationEnabled =
+  settings.value.features?.certification !== false;
+
+const effectiveRequirement = req
+  ? {
+      ...req,
+      requiredChapelSemesters: chapelEnabled
+        ? req.requiredChapelSemesters
+        : 0,
+    }
+  : null;
+
+const effectiveCertification = {
+  ...certification.value,
+  requirement: {
+    ...certification.value.requirement,
+    enabled:
+      certificationEnabled &&
+      certification.value.requirement.enabled,
+  },
+};
+  
+
+  const totalRequired = req?.totalCredits ?? 0;
+
+  const creditProgress = calcProgress(
+    earned,
+    totalRequired
+  );
 
   const completedChapel = countChapelSemesters(
     courses.value
@@ -178,399 +214,753 @@ export default function StatusPage() {
     (certificate) => certificate.status === "acquired"
   ).length;
 
-  // 졸업인증점수 계산
-  const certificationResult = calcCertification(
-    certification.value
-  );
+  const requiredCertCount =
+    req?.requiredCertCount ?? 0;
+
+const certificationResult = calcCertification(
+  effectiveCertification
+);
 
   const certificationRequirement =
     certification.value.requirement;
 
-  // 졸업인증제를 포함한 최종 졸업 판정
   const graduation = evaluateGraduation(
-    courses.value,
-    req,
-    certificates.value,
-    scale,
-    certification.value
-  );
+  courses.value,
+  effectiveRequirement,
+  certificates.value,
+  scale,
+  effectiveCertification
+);
 
-  const graduationColor =
-    graduation.status === "eligible"
-      ? "#15803d"
-      : graduation.status === "ineligible"
-      ? "#b45309"
-      : "#666";
+  const completedCategories =
+    req?.categories.filter(
+      (category) =>
+        category.requiredCredits > 0 &&
+        sumEarnedCredits(
+          courses.value,
+          category.id
+        ) >= category.requiredCredits
+    ).length ?? 0;
 
-  const graduationBackground =
-    graduation.status === "eligible"
-      ? "#f0fdf4"
-      : graduation.status === "ineligible"
-      ? "#fffbeb"
-      : "#f5f5f5";
+  const applicableCategories =
+    req?.categories.filter(
+      (category) => category.requiredCredits > 0
+    ).length ?? 0;
+
+  const categoryColors = [
+    "#6366f1",
+    "#3b82f6",
+    "#10b981",
+    "#f59e0b",
+    "#ec4899",
+    "#8b5cf6",
+  ];
+
+  const gpaPercent =
+    gpa === null
+      ? 0
+      : Math.min(100, Math.max(0, gpa / maxGpa * 100));
 
   return (
-    <div>
-      <h2>졸업 현황</h2>
+    <div className="gc-status-page">
 
-      <p>
-        현재까지 이수한 학점, 평균 평점, 채플,
-        자격증 및 졸업인증점수를 설정한 졸업 요건과
-        비교할 수 있습니다.
-      </p>
+      <header className="sp-header">
+        <div>
+          <span className="sp-eyebrow">
+            GRADUATION TRACKER
+          </span>
 
-      {/* 졸업 가능 여부 판정 */}
-      <div
-        style={{
-          border: `1px solid ${graduationColor}`,
-          borderRadius: 12,
-          padding: 20,
-          backgroundColor: graduationBackground,
-          color: graduationColor,
-          marginBottom: 24,
-        }}
+          <h2>졸업 현황</h2>
+
+          <p>
+            나의 졸업 준비 상태와 남은 졸업 요건을
+            한눈에 확인하세요.
+          </p>
+        </div>
+
+        <Link
+          to="/requirements"
+          className="sp-primary"
+        >
+          졸업 요건 수정
+        </Link>
+      </header>
+
+      {/* 졸업 가능 여부 */}
+
+      <section
+        className={`sp-status-banner ${graduation.status}`}
       >
-        <h3 style={{ marginTop: 0 }}>
+        <div className="sp-status-icon">
           {graduation.status === "eligible"
-            ? "✓ 설정된 졸업 요건 충족"
+            ? "✓"
             : graduation.status === "ineligible"
-            ? "졸업 불가 — 미충족 요건 있음"
-            : "졸업 판정 불가"}
-        </h3>
-
-        {graduation.status === "eligible" && (
-          <p>
-            현재 설정한 모든 졸업 요건을 충족했습니다.
-          </p>
-        )}
-
-        {graduation.status === "ineligible" && (
-          <>
-            <p>
-              아직 충족하지 못한 졸업 요건이 있습니다.
-            </p>
-
-            <ul>
-              {graduation.unmet.map((item, index) => (
-                <li key={index}>{item}</li>
-              ))}
-            </ul>
-          </>
-        )}
-
-        {graduation.status === "unknown" && (
-          <>
-            <p>
-              졸업 요건을 먼저 설정해 주세요.
-            </p>
-
-            <Link to="/requirements">
-              졸업 요건 설정하기 →
-            </Link>
-          </>
-        )}
-
-        <p
-          style={{
-            fontSize: 12,
-            marginBottom: 0,
-            color: "#666",
-          }}
-        >
-          ※ 입력한 졸업 요건을 기준으로 계산한
-          참고용 결과이며, 실제 졸업 가능 여부는
-          소속 대학에 확인해야 합니다.
-        </p>
-      </div>
-
-      {!req ? (
-        <div
-          style={{
-            border: "1px solid #ddd",
-            borderRadius: 10,
-            padding: 20,
-          }}
-        >
-          <h3>졸업 요건 미설정</h3>
-
-          <p>
-            아직 졸업 요건이 설정되지 않았습니다.
-          </p>
-
-          <Link to="/requirements">
-            졸업 요건 설정하기 →
-          </Link>
+            ? "!"
+            : "?"}
         </div>
-      ) : (
-        <>
-          {/* 전체 졸업 학점 */}
-          <h3>전체 졸업 학점</h3>
 
-          <ProgressItem
-            name="총 이수 학점"
-            earned={earned}
-            required={req.totalCredits}
-          />
+        <div className="sp-status-content">
 
-          {/* 이수 구분별 학점 */}
-          <h3 style={{ marginTop: 28 }}>
-            이수 구분별 충족 현황
+          <span className="sp-status-label">
+            나의 졸업 준비 상태
+          </span>
+
+          <h3>
+            {graduation.status === "eligible"
+              ? "설정된 졸업 요건을 모두 충족했어요!"
+              : graduation.status === "ineligible"
+              ? "아직 충족해야 할 졸업 요건이 있어요"
+              : "졸업 요건을 먼저 설정해 주세요"}
           </h3>
 
-          <div style={{ display: "grid", gap: 12 }}>
-            {req.categories.map((category) => (
-              <ProgressItem
-                key={category.id}
-                name={category.name}
-                earned={sumEarnedCredits(
-                  courses.value,
-                  category.id
-                )}
-                required={category.requiredCredits}
-              />
-            ))}
-          </div>
-
-          {/* 채플 이수 현황 */}
-          {requiredChapel > 0 && (
-            <>
-              <h3 style={{ marginTop: 28 }}>
-                채플 이수 현황
-              </h3>
-
-              <ProgressItem
-                name="필수 채플 이수"
-                earned={completedChapel}
-                required={requiredChapel}
-                unit="학기"
-              />
-
-              <p
-                style={{
-                  fontSize: 13,
-                  color: "#666",
-                }}
-              >
-                이수 완료 상태에서 P 성적을 받은
-                채플만 인정됩니다. 동일 학기의
-                중복 이수는 한 번만 인정합니다.
-              </p>
-            </>
-          )}
-
-          {/* 자격증 충족 현황 */}
-          <h3 style={{ marginTop: 28 }}>
-            자격증 취득 현황
-          </h3>
-
-          <ProgressItem
-            name="필수 자격증"
-            earned={acquiredCount}
-            required={req.requiredCertCount ?? 0}
-            unit="개"
-          />
-
           <p>
-            <Link to="/certs">
-              자격증 관리 →
-            </Link>
-          </p>
-        </>
-      )}
-
-      {/* 졸업인증제 충족 현황 */}
-      <h3 style={{ marginTop: 28 }}>
-        졸업인증제 현황
-      </h3>
-
-      {certificationResult.enabled ? (
-        <>
-          <div
-            style={{
-              border: `1px solid ${
-                certificationResult.fulfilled
-                  ? "#16a34a"
-                  : "#d97706"
-              }`,
-              borderRadius: 12,
-              padding: 20,
-              marginBottom: 12,
-              backgroundColor:
-                certificationResult.fulfilled
-                  ? "#f0fdf4"
-                  : "#fffbeb",
-              color:
-                certificationResult.fulfilled
-                  ? "#15803d"
-                  : "#b45309",
-            }}
-          >
-            <p style={{ marginTop: 0 }}>
-              {certificationRequirement.preset ===
-              "hannam-mis"
-                ? "한남대학교 경영정보학과"
-                : "직접 설정한 졸업인증제"}
-            </p>
-
-            <h2>
-              {certificationResult.totalPoints.toLocaleString()}
-              {" / "}
-              {certificationResult.requiredTotal.toLocaleString()}
-              점
-            </h2>
-
-            <strong>
-              {certificationResult.fulfilled
-                ? "✓ 졸업인증 요건 충족"
-                : "졸업인증 요건 미충족"}
-            </strong>
-
-            {certificationResult.excludedPoints > 0 && (
-              <p>
-                인정 한도 또는 중복 기준으로{" "}
-                {certificationResult.excludedPoints}
-                점이 제외되었습니다.
-              </p>
-            )}
-          </div>
-
-          <div style={{ display: "grid", gap: 12 }}>
-            <ProgressItem
-              name="졸업인증 필수 영역"
-              earned={
-                certificationResult.mandatoryPoints
-              }
-              required={
-                certificationRequirement.mandatoryPoints
-              }
-              unit="점"
-            />
-
-            <ProgressItem
-              name="졸업인증 선택 영역"
-              earned={
-                certificationResult.optionalPoints
-              }
-              required={
-                certificationRequirement.optionalPoints
-              }
-              unit="점"
-            />
-          </div>
-
-          <p style={{ fontSize: 13, color: "#666" }}>
-            총 인증점수가 목표 점수 이상이어도
-            필수 영역과 선택 영역의 기준을
-            각각 충족해야 합니다.
+            {graduation.status === "eligible"
+              ? "현재 입력된 데이터를 기준으로 모든 졸업 조건을 충족했습니다."
+              : graduation.status === "ineligible"
+              ? `현재 ${graduation.unmet.length}개의 미충족 요건이 있습니다. 아래에서 상세 현황을 확인하세요.`
+              : "대학과 학과에 맞는 졸업 기준을 입력하면 자동으로 분석됩니다."}
           </p>
 
-          <p>
-            <Link to="/certification">
-              졸업인증제 관리 →
-            </Link>
-          </p>
-        </>
-      ) : (
-        <div
-          style={{
-            border: "1px solid #ddd",
-            borderRadius: 10,
-            padding: 16,
-          }}
-        >
-          <strong>졸업인증제 미사용</strong>
-
-          <p>
-            졸업인증제를 사용하지 않는 상태입니다.
-            현재 졸업 가능 여부 판정에는
-            졸업인증제 조건이 포함되지 않습니다.
-          </p>
-
-          <Link to="/certification">
-            졸업인증제 설정하기 →
-          </Link>
         </div>
-      )}
 
-      {/* 평균 평점 현황 */}
-      <h3 style={{ marginTop: 28 }}>
-        평균 평점 현황
-      </h3>
+        <span className="sp-status-tag">
+          {graduation.status === "eligible"
+            ? "요건 충족"
+            : graduation.status === "ineligible"
+            ? "추가 이수 필요"
+            : "설정 필요"}
+        </span>
+      </section>
 
-      <div
-        style={{
-          border: "1px solid #ddd",
-          borderRadius: 10,
-          padding: 16,
-        }}
-      >
-        <p>
-          현재 평균 평점:{" "}
-          <strong>
-            {gpa === null
-              ? "평점 없음"
-              : `${gpa.toFixed(2)} / ${maxGpa}`}
-          </strong>
-        </p>
+      {/* 상단 핵심 지표 */}
 
-        <p>
-          졸업 최저 평균 평점:{" "}
-          <strong>
+      <div className="sp-summary-grid">
+
+        <div className="sp-card sp-metric">
+          <div className="sp-metric-label">
+            <span className="sp-icon purple">▤</span>
+            총 이수 학점
+          </div>
+
+          <div className="sp-number">
+            {earned}<small>학점</small>
+          </div>
+
+          <p>
+            목표: {req ? `${totalRequired}학점` : "미설정"}
+          </p>
+        </div>
+
+        <div className="sp-card sp-metric">
+          <div className="sp-metric-label">
+            <span className="sp-icon orange">◎</span>
+            남은 졸업 학점
+          </div>
+
+          <div className="sp-number">
+            {req ? creditProgress.shortage : "-"}
+            <small>학점</small>
+          </div>
+
+          <p>총 졸업 학점 기준</p>
+        </div>
+
+        <div className="sp-card sp-metric">
+          <div className="sp-metric-label">
+            <span className="sp-icon blue">↗</span>
+            현재 평균 평점
+          </div>
+
+          <div className="sp-number">
+            {gpa === null ? "-" : gpa.toFixed(2)}
+            <small>/ {maxGpa}</small>
+          </div>
+
+          <p>
+            최저 기준:{" "}
             {req?.minGpa === undefined
               ? "미설정"
               : req.minGpa.toFixed(2)}
-          </strong>
-        </p>
-
-        {req?.minGpa !== undefined && (
-          <p
-            style={{
-              color:
-                gpa !== null && gpa >= req.minGpa
-                  ? "#15803d"
-                  : "#b45309",
-            }}
-          >
-            {gpa === null
-              ? "평점 계산 대상 과목이 없습니다."
-              : gpa >= req.minGpa
-              ? "최저 평균 평점 충족"
-              : "최저 평균 평점 미충족"}
           </p>
+        </div>
+
+        <div className="sp-card sp-metric">
+          <div className="sp-metric-label">
+            <span className="sp-icon green">✓</span>
+            충족한 이수 구분
+          </div>
+
+          <div className="sp-number">
+            {req ? completedCategories : "-"}
+            <small>
+              / {req ? applicableCategories : "-"}
+            </small>
+          </div>
+
+          <p>필요 학점이 설정된 이수 구분 기준</p>
+        </div>
+
+      </div>
+
+      {!req ? (
+        <section className="sp-card sp-empty">
+          <span className="sp-empty-icon">◎</span>
+
+          <h3>졸업 요건을 설정해 주세요</h3>
+
+          <p>
+            졸업 요건을 입력하면 학점 충족률과
+            부족한 학점을 자동으로 확인할 수 있습니다.
+          </p>
+
+          <Link
+            to="/requirements"
+            className="sp-primary"
+          >
+            졸업 요건 설정하기 →
+          </Link>
+        </section>
+      ) : (
+        <>
+
+          <div className="sp-main-grid">
+
+            {/* 전체 학점 충족률 */}
+
+            <section className="sp-card">
+              <div className="sp-section-header">
+                <div>
+                  <h3>전체 졸업 학점</h3>
+                  <p>졸업 목표 학점 대비 이수 현황</p>
+                </div>
+              </div>
+
+              <div className="sp-ring-area">
+
+                <div
+                  className="sp-ring"
+                  role="img"
+                  aria-label={`졸업 학점 충족률 ${creditProgress.percent}%`}
+                  style={{
+                    background: `conic-gradient(
+                      #6366f1 0% ${creditProgress.percent}%,
+                      #eef2f7 ${creditProgress.percent}% 100%
+                    )`,
+                  }}
+                >
+                  <div className="sp-ring-inner">
+                    <strong>
+                      {creditProgress.applicable
+                        ? `${creditProgress.percent}%`
+                        : "-"}
+                    </strong>
+
+                    <span>졸업 학점 충족률</span>
+                  </div>
+                </div>
+
+                <div className="sp-ring-caption">
+                  <strong>{earned}</strong>
+                  <span> / {totalRequired}학점</span>
+                </div>
+
+              </div>
+
+              <div className="sp-credit-details">
+                <div>
+                  <span className="sp-dot purple" />
+                  이수 완료
+                  <strong>{earned}학점</strong>
+                </div>
+
+                <div>
+                  <span className="sp-dot gray" />
+                  남은 학점
+                  <strong>
+                    {creditProgress.shortage}학점
+                  </strong>
+                </div>
+
+                <div>
+                  <span className="sp-dot blue" />
+                  졸업 목표
+                  <strong>{totalRequired}학점</strong>
+                </div>
+              </div>
+
+              <Link to="/courses" className="sp-link">
+                이수 과목 관리 →
+              </Link>
+
+            </section>
+
+            {/* 이수 구분별 충족률 */}
+
+            <section className="sp-card">
+              <div className="sp-section-header">
+                <div>
+                  <h3>이수 구분별 충족 현황</h3>
+                  <p>
+                    전공 및 교양 학점의 충족률을 확인하세요.
+                  </p>
+                </div>
+              </div>
+
+              <div className="sp-progress-list">
+                {req.categories.map((category, index) => (
+                  <ProgressItem
+                    key={category.id}
+                    name={category.name}
+                    earned={sumEarnedCredits(
+                      courses.value,
+                      category.id
+                    )}
+                    required={category.requiredCredits}
+                    color={
+                      categoryColors[
+                        index % categoryColors.length
+                      ]
+                    }
+                  />
+                ))}
+              </div>
+            </section>
+
+          </div>
+
+          {/* 미충족 요건 */}
+
+          <section className="sp-card">
+
+            <div className="sp-section-header">
+              <div>
+                <h3>미충족 졸업 요건</h3>
+                <p>
+                  졸업을 위해 추가로 충족해야 하는 조건입니다.
+                </p>
+              </div>
+
+              <span
+                className={`sp-badge ${
+                  graduation.status === "eligible"
+                    ? "success"
+                    : graduation.status === "ineligible"
+                    ? "warning"
+                    : "neutral"
+                }`}
+              >
+                {graduation.status === "unknown"
+                  ? "판정 불가"
+                  : `${graduation.unmet.length}개 남음`}
+              </span>
+            </div>
+
+            {graduation.status === "eligible" ? (
+              <div className="sp-all-complete">
+                ✓ 설정된 졸업 요건을 모두 충족했습니다.
+              </div>
+            ) : graduation.status === "unknown" ? (
+              <div className="sp-notice">
+                졸업 요건을 확인해 주세요.
+              </div>
+            ) : (
+              <div className="sp-unmet-list">
+
+                {graduation.unmet.map((item, index) => (
+                  <div className="sp-unmet-row" key={index}>
+                    <span className="sp-unmet-icon">!</span>
+
+                    <span>{item}</span>
+
+                    <span className="sp-unmet-label">
+                      미충족
+                    </span>
+                  </div>
+                ))}
+
+              </div>
+            )}
+
+          </section>
+
+        </>
+      )}
+
+      {/* 평균 평점 / 자격증 / 채플 */}
+
+      <div className="sp-condition-grid">
+
+        <section className="sp-card">
+          <div className="sp-section-header">
+            <div>
+              <h3>평균 평점 현황</h3>
+              <p>졸업 최저 평점 충족 여부</p>
+            </div>
+            <span className="sp-icon purple">↗</span>
+          </div>
+
+          <div className="sp-condition-number">
+            {gpa === null ? "-" : gpa.toFixed(2)}
+            <small>/ {maxGpa}</small>
+          </div>
+
+          <div
+            className="sp-track"
+            role="progressbar"
+            aria-label="만점 대비 평균 평점 비율"
+            aria-valuenow={gpaPercent}
+            aria-valuemin={0}
+            aria-valuemax={100}
+          >
+            <div
+              className="sp-fill"
+              style={{
+                width: `${gpaPercent}%`,
+                background: "#6366f1",
+              }}
+            />
+          </div>
+
+          <div className="sp-detail-line">
+            <span>졸업 최저 평점</span>
+
+            <strong>
+              {req?.minGpa === undefined
+                ? "미설정"
+                : req.minGpa.toFixed(2)}
+            </strong>
+          </div>
+
+          <div className="sp-detail-line">
+            <span>충족 여부</span>
+
+            <span
+              className={`sp-badge ${
+                req?.minGpa === undefined || gpa === null
+                  ? "neutral"
+                  : gpa >= req.minGpa
+                  ? "success"
+                  : "warning"
+              }`}
+            >
+              {req?.minGpa === undefined
+                ? "미설정"
+                : gpa === null
+                ? "평점 없음"
+                : gpa >= req.minGpa
+                ? "✓ 충족"
+                : "미충족"}
+            </span>
+          </div>
+
+          <Link to="/goal" className="sp-link">
+            목표 성적 관리 →
+          </Link>
+        </section>
+
+        <section className="sp-card">
+          <div className="sp-section-header">
+            <div>
+              <h3>자격증 취득 현황</h3>
+              <p>필수 자격증 취득 조건</p>
+            </div>
+
+            <span className="sp-icon orange">◇</span>
+          </div>
+
+          {req ? (
+            <ProgressItem
+              name="필수 자격증"
+              earned={acquiredCount}
+              required={requiredCertCount}
+              unit="개"
+              color="#f59e0b"
+            />
+          ) : (
+            <div className="sp-notice">
+              취득 자격증 {acquiredCount}개 · 목표 미설정
+            </div>
+          )}
+
+          <div className="sp-detail-line">
+            <span>준비 중인 자격증</span>
+
+            <strong>
+              {certificates.value.filter(
+                (c) => c.status === "preparing"
+              ).length}개
+            </strong>
+          </div>
+
+          <Link to="/certs" className="sp-link">
+            자격증 관리 →
+          </Link>
+        </section>
+
+       <section
+  className="sp-card"
+  style={{
+    display: chapelEnabled ? undefined : "none",
+  }}
+>
+          <div className="sp-section-header">
+            <div>
+              <h3>채플 이수 현황</h3>
+              <p>필수 채플 이수 학기</p>
+            </div>
+
+            <span className="sp-icon green">✓</span>
+          </div>
+
+          {req ? (
+            <ProgressItem
+              name="필수 채플"
+              earned={completedChapel}
+              required={requiredChapel}
+              unit="학기"
+              color="#10b981"
+            />
+          ) : (
+            <div className="sp-notice">
+              이수 완료 {completedChapel}학기 · 목표 미설정
+            </div>
+          )}
+
+          <p className="sp-small-note">
+            P 성적을 받은 이수 완료 채플만 인정하며,
+            동일 학기는 한 번만 인정합니다.
+          </p>
+
+          <Link to="/courses" className="sp-link">
+            채플 이수 과목 관리 →
+          </Link>
+        </section>
+
+      </div>
+
+      {/* 졸업인증제 */}
+
+    <section
+  className="sp-card"
+  style={{
+    display: certificationEnabled ? undefined : "none",
+  }}
+>
+
+        <div className="sp-section-header">
+          <div>
+            <span className="sp-eyebrow">
+              CERTIFICATION
+            </span>
+
+            <h3>졸업인증제 현황</h3>
+
+            <p>
+              필수 및 선택 영역별 인증점수 충족 현황
+            </p>
+          </div>
+
+          <Link
+            to="/certification"
+            className="sp-secondary"
+          >
+            졸업인증제 관리 →
+          </Link>
+        </div>
+
+        {certificationResult.enabled ? (
+          <>
+
+            <div className="sp-cert-hero">
+
+              <div>
+                <span className="sp-cert-preset">
+                  {certificationRequirement.preset ===
+                  "hannam-mis"
+                    ? "한남대학교 경영정보학과"
+                    : "직접 설정한 졸업인증제"}
+                </span>
+
+                <div className="sp-cert-score">
+                  {certificationResult.totalPoints.toLocaleString()}
+
+                  <small>
+                    / {certificationResult.requiredTotal.toLocaleString()}점
+                  </small>
+                </div>
+
+                <p>현재 인정된 졸업인증점수</p>
+              </div>
+
+              <span
+                className={`sp-badge ${
+                  certificationResult.fulfilled
+                    ? "success"
+                    : "warning"
+                }`}
+              >
+                {certificationResult.fulfilled
+                  ? "✓ 인증 요건 충족"
+                  : "인증 요건 미충족"}
+              </span>
+
+            </div>
+
+            <div className="sp-cert-grid">
+
+              <ProgressItem
+                name="필수 영역"
+                earned={certificationResult.mandatoryPoints}
+                required={
+                  certificationRequirement.mandatoryPoints
+                }
+                unit="점"
+                color="#6366f1"
+              />
+
+              <ProgressItem
+                name="선택 영역"
+                earned={certificationResult.optionalPoints}
+                required={
+                  certificationRequirement.optionalPoints
+                }
+                unit="점"
+                color="#3b82f6"
+              />
+
+            </div>
+
+            <div className="sp-cert-detail">
+
+              <div>
+                <span>전체 등록 점수</span>
+
+                <strong>
+                  {certificationResult.registeredPoints.toLocaleString()}점
+                </strong>
+              </div>
+
+              <div>
+                <span>실제 인정 점수</span>
+
+                <strong className="sp-green">
+                  {certificationResult.totalPoints.toLocaleString()}점
+                </strong>
+              </div>
+
+              <div>
+                <span>제외된 점수</span>
+
+                <strong className="sp-orange">
+                  {certificationResult.excludedPoints.toLocaleString()}점
+                </strong>
+              </div>
+
+            </div>
+
+            {certificationResult.excludedPoints > 0 && (
+              <div className="sp-notice">
+                인정 한도 또는 중복 기준으로 인해{" "}
+                {certificationResult.excludedPoints.toLocaleString()}
+                점이 제외되었습니다.
+              </div>
+            )}
+
+            <p className="sp-small-note">
+              ※ 총 인증점수가 목표 점수 이상이어도
+              필수 영역과 선택 영역의 기준을 각각
+              충족해야 합니다.
+            </p>
+
+          </>
+        ) : (
+          <div className="sp-empty">
+
+            <span className="sp-empty-icon">◇</span>
+
+            <h3>졸업인증제 미사용</h3>
+
+            <p>
+              현재 졸업인증제 조건은 졸업 가능 여부
+              판정에 포함되지 않습니다.
+            </p>
+
+            <Link
+              to="/certification"
+              className="sp-secondary"
+            >
+              졸업인증제 설정하기 →
+            </Link>
+
+          </div>
         )}
-      </div>
 
-      {/* 관련 메뉴 바로가기 */}
-      <div
-        style={{
-          display: "flex",
-          flexWrap: "wrap",
-          gap: 16,
-          marginTop: 24,
-        }}
-      >
-        <Link to="/courses">
-          이수 과목 관리 →
-        </Link>
+      </section>
 
-        <Link to="/requirements">
-          졸업 요건 수정 →
-        </Link>
+      {/* 관련 메뉴 */}
 
-        <Link to="/certs">
-          자격증 관리 →
-        </Link>
+      <section className="sp-card">
+        <div className="sp-section-header">
+          <div>
+            <h3>졸업 준비 바로가기</h3>
+            <p>부족한 졸업 요건을 관리해 보세요.</p>
+          </div>
+        </div>
 
-        <Link to="/certification">
-          졸업인증제 관리 →
-        </Link>
-      </div>
+        <div className="sp-shortcut-grid">
 
-      <p style={{ fontSize: 13, color: "#666" }}>
-        ※ 입력한 과목과 졸업 요건을 바탕으로 계산한
-        참고용 결과입니다. 실제 졸업 요건은 소속 대학에
-        확인해 주세요.
-      </p>
+          {[
+            {
+              icon: "▤",
+              title: "이수 과목",
+              description: "과목 및 성적 관리",
+              path: "/courses",
+            },
+            {
+              icon: "◎",
+              title: "졸업 요건",
+              description: "졸업 기준 수정",
+              path: "/requirements",
+            },
+            {
+              icon: "↗",
+              title: "목표 성적",
+              description: "필요 평점 계산",
+              path: "/goal",
+            },
+            {
+              icon: "◇",
+              title: "자격증",
+              description: "자격증 취득 관리",
+              path: "/certs",
+            },
+          ].map((item) => (
+            <Link
+              key={item.path}
+              to={item.path}
+              className="sp-shortcut"
+            >
+              <span className="sp-icon purple">
+                {item.icon}
+              </span>
+
+              <strong>{item.title}</strong>
+
+              <small>{item.description}</small>
+
+              <span className="sp-shortcut-arrow">→</span>
+            </Link>
+          ))}
+
+        </div>
+      </section>
+
+      <footer className="sp-footer">
+        ※ 입력한 과목과 졸업 요건을 기준으로 계산한
+        참고용 결과입니다. 실제 졸업 가능 여부는
+        반드시 소속 대학에 확인해 주세요.
+      </footer>
+
     </div>
   );
 }

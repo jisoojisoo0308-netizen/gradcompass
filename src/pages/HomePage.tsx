@@ -281,6 +281,17 @@ export default function HomePage() {
     );
 
   const today = todayKST();
+  const chapelEnabled =
+  settings.value?.features?.chapel !== false;
+
+const certificationFeatureEnabled =
+  settings.value?.features?.certification !== false;
+
+const certificatesEnabled =
+  settings.value?.features?.certificates !== false;
+
+const calendarEnabled =
+  settings.value?.features?.calendar !== false;
 
   const scale = settings.value?.gradeScale ?? 4.5;
   const maxGpa = GRADE_MAX[scale];
@@ -327,22 +338,42 @@ export default function HomePage() {
     requirement.value?.requiredChapelSemesters ?? 0;
 
   const certificationEnabled =
-    certification.value?.requirement.enabled ?? false;
+  certificationFeatureEnabled &&
+  (certification.value?.requirement.enabled ?? false);
 
-  const certificationResult =
-    certification.value && certificationEnabled
-      ? calcCertification(certification.value)
-      : null;
-
-  const graduationResult = requirement.value
-    ? evaluateGraduation(
-        courses.value,
-        requirement.value,
-        certificates.value,
-        scale,
-        certification.value ?? undefined
-      )
+const certificationResult =
+  certification.value && certificationEnabled
+    ? calcCertification(certification.value)
     : null;
+
+const effectiveRequirement = requirement.value
+  ? {
+      ...requirement.value,
+      requiredChapelSemesters: chapelEnabled
+        ? requirement.value.requiredChapelSemesters
+        : 0,
+    }
+  : null;
+
+const effectiveCertification = certification.value
+  ? {
+      ...certification.value,
+      requirement: {
+        ...certification.value.requirement,
+        enabled: certificationEnabled,
+      },
+    }
+  : undefined;
+
+const graduationResult = effectiveRequirement
+  ? evaluateGraduation(
+      courses.value,
+      effectiveRequirement,
+      certificates.value,
+      scale,
+      effectiveCertification
+    )
+  : null;
 
   const graduationStatus =
     graduationResult?.status ?? "unknown";
@@ -690,7 +721,12 @@ export default function HomePage() {
           </Link>
         </section>
 
-        <section className="gc-card gc-metric">
+<section
+  className="gc-card gc-metric"
+  style={{
+    display: certificatesEnabled ? undefined : "none",
+  }}
+>
           <div className="gc-metric-heading">
             <div className="gc-icon-box orange">
               <Icon name="award" />
@@ -719,7 +755,12 @@ export default function HomePage() {
           </Link>
         </section>
 
-        <section className="gc-card gc-metric">
+<section
+  className="gc-card gc-metric"
+  style={{
+    display: calendarEnabled ? undefined : "none",
+  }}
+>
           <div className="gc-metric-heading">
             <div className="gc-icon-box green">
               <Icon name="calendar" />
@@ -1024,16 +1065,19 @@ export default function HomePage() {
             </div>
           </div>
 
-          <RequirementProgress
-            title="채플 이수 현황"
-            current={chapelCount}
-            required={requiredChapel}
-            unit="학기"
-            color="#0891b2"
-          />
+  {chapelEnabled && (
+  <RequirementProgress
+    title="채플 이수 현황"
+    current={chapelCount}
+    required={requiredChapel}
+    unit="학기"
+    color="#0891b2"
+  />
+)}
 
-          {certificationResult &&
-          certification.value ? (
+{certificationFeatureEnabled && (
+  certificationResult &&
+  certification.value ? (
             <>
               <RequirementProgress
                 title="필수 졸업인증점수"
@@ -1110,26 +1154,35 @@ export default function HomePage() {
                 졸업인증제 설정 →
               </Link>
             </div>
-          )}
+          ))}
 
-          <RequirementProgress
-            title="자격증 취득 현황"
-            current={acquiredCertificates.length}
-            required={
-              requirement.value?.requiredCertCount ?? 0
-            }
-            unit="개"
-            color="#d97706"
-          />
+  {certificatesEnabled && (
+  <>
+    <RequirementProgress
+      title="자격증 취득 현황"
+      current={acquiredCertificates.length}
+      required={
+        requirement.value?.requiredCertCount ?? 0
+      }
+      unit="개"
+      color="#d97706"
+    />
 
-          <Link className="gc-link" to="/certs">
-            자격증 관리 →
-          </Link>
+    <Link className="gc-link" to="/certs">
+      자격증 관리 →
+    </Link>
+  </>
+)}
         </section>
 
         {/* 다가오는 일정 */}
 
-        <section className="gc-card">
+<section
+  className="gc-card"
+  style={{
+    display: calendarEnabled ? undefined : "none",
+  }}
+>
           <div className="gc-section-heading">
             <div>
               <h2>다가오는 일정</h2>
@@ -1236,7 +1289,18 @@ export default function HomePage() {
         </div>
 
         <div className="gc-shortcut-grid">
-          {SHORTCUTS.map((item) => (
+         {SHORTCUTS.filter((item) => {
+  if (item.path === "/certs")
+    return certificatesEnabled;
+
+  if (item.path === "/certification")
+    return certificationFeatureEnabled;
+
+  if (item.path === "/calendar")
+    return calendarEnabled;
+
+  return true;
+}).map((item) => (
             <Link
               key={item.path}
               to={item.path}

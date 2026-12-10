@@ -71,6 +71,7 @@ export interface Certificate {
 }
 
 
+
 export type ScheduleType =
   | "assignment"
   | "exam"
@@ -105,6 +106,9 @@ export interface Settings {
   gradeScale: GradeScale;
   onboardingDone: boolean;
   lastBackupAt?: string;
+
+  profile?: UserProfile;
+  features?: FeatureSettings;
 }
 
 // 졸업인증제 관련 타입
@@ -160,4 +164,61 @@ export interface CertificationRequirement {
 export interface CertificationData {
   requirement: CertificationRequirement;
   activities: CertificationActivity[];
+}
+// 사용자 맞춤형 프로필 관련 타입
+
+export type AcademicStatus =
+  | "enrolled"
+  | "leave"
+  | "completed";
+
+export type MajorType =
+  | "single"
+  | "double"
+  | "minor";
+
+export interface UserProfile {
+  university: string;
+  department: string;
+  admissionYear: number;
+  currentGrade: number;
+  academicStatus: AcademicStatus;
+  majorType: MajorType;
+  additionalMajor?: string;
+}
+
+export interface FeatureSettings {
+  chapel: boolean;
+  certification: boolean;
+  certificates: boolean;
+  calendar: boolean;
+}
+// 대학별 졸업 요건 및 공식 자료 관련 타입
+
+export type RequirementVerification =
+  | "verified"
+  | "partial"
+  | "unverified";
+
+export interface RequirementSource {
+  title: string;
+  url: string;
+  publishedAt?: string;
+  updatedAt?: string;
+  checkedAt?: string;
+  verification: RequirementVerification;
+  notes?: string;
+}
+
+export interface UniversityRequirementPreset {
+  id: string;
+  university: string;
+  department: string;
+  admissionYear: number;
+  majorType: MajorType;
+  gradeScale?: GradeScale;
+  requirement: Requirement;
+  certification?: CertificationRequirement;
+  sources: RequirementSource[];
+  notes?: string[];
 }

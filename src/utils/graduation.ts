@@ -161,7 +161,7 @@ export function evaluateGraduation(
   }
 
   return {
-    status: unmet.length === 0 ? "eligible" : "ineligible",
-    unmet,
-  };
+  status: unmet.length === 0 ? "eligible" : "ineligible",
+  unmet,
+};
 }
