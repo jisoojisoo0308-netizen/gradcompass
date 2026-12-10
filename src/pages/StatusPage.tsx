@@ -1,4 +1,5 @@
-import {
+import PremiumGate from "../components/PremiumGate";
+import AcademicStrategy from "../components/AcademicStrategy";import {
   getTransferCredits,
   calcRemainingCredits,
 } from "../utils/transferCredits";
@@ -470,7 +471,16 @@ const certificationResult = calcCertification(
     </small>
   </section>
 )}
-
+<PremiumGate
+  title="맞춤형 학업 전략"
+  description="남은 학점과 현재 성적을 기반으로 학기별 수강 계획을 설계해 보세요."
+>
+<AcademicStrategy
+  earned={earned + recognizedTotal}
+  required={totalRequired}
+  gpa={gpa}
+/>
+</PremiumGate>
       <header className="sp-header">
         <div>
           <span className="sp-eyebrow">

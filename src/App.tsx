@@ -1,3 +1,4 @@
+import PremiumGate from "./components/PremiumGate";
 import PremiumPage from "./pages/PremiumPage";import LoginPage from "./pages/LoginPage";
 import {
   Routes,
@@ -96,7 +97,12 @@ export default function App() {
         />
 <Route
   path="comparison"
-  element={<ComparisonPage />}
+  element={<PremiumGate
+  title="대학·학과 비교 분석"
+  description="대학별 졸업 요건과 학업 조건을 비교하여 나에게 적합한 학업 방향을 설계해 보세요."
+>
+  <ComparisonPage />
+</PremiumGate>}
 />
         <Route
           path="certs"
