@@ -1,4 +1,4 @@
-
+import { hasUniversityResearch } from "./universityResearchLookup";
 import universityCatalog from "./universityCatalog.json";
 
 import type {
@@ -12,6 +12,7 @@ export interface UniversityOption {
   gradeScale?: GradeScale;
   departments: string[];
   recommendedFeatures?: FeatureSettings;
+  hasResearch?: boolean;
 }
 
 export const UNIVERSITIES: UniversityOption[] = [
@@ -107,3 +108,9 @@ export const MAJOR_TYPE_OPTIONS = [
     label: "부전공",
   },
 ] as const;
+export const UNIVERSITIES_WITH_RESEARCH = UNIVERSITIES.map(
+  (university) => ({
+    ...university,
+    hasResearch: hasUniversityResearch(university.name),
+  })
+);

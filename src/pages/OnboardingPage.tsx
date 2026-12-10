@@ -5,7 +5,7 @@ import { STORAGE_KEYS } from "../data/storageKeys";
 import { GRADE_MAX, GRADE_POINTS } from "../data/grades";
 
 import {
-  UNIVERSITIES,
+  UNIVERSITIES_WITH_RESEARCH,
   DEFAULT_FEATURES,
   ADMISSION_YEARS,
   ACADEMIC_STATUS_OPTIONS,
@@ -116,7 +116,7 @@ export default function OnboardingPage() {
   const saved = settings.value;
   const profile = saved.profile;
 
-  const knownUniversity = UNIVERSITIES.find(
+  const knownUniversity = UNIVERSITIES_WITH_RESEARCH.find(
     (u) =>
       u.id !== "other" &&
       u.name === profile?.university
@@ -174,7 +174,7 @@ export default function OnboardingPage() {
 
   const [error, setError] = useState("");
 
-  const selectedUniversity = UNIVERSITIES.find(
+  const selectedUniversity = UNIVERSITIES_WITH_RESEARCH.find(
     (u) => u.id === universityId
   );
 
@@ -184,7 +184,7 @@ export default function OnboardingPage() {
       : selectedUniversity?.name ?? "";
 
   const isEditing = Boolean(profile);
-  const filteredUniversities = UNIVERSITIES.filter(
+  const filteredUniversities = UNIVERSITIES_WITH_RESEARCH.filter(
   (university) =>
     university.id !== "other" &&
     university.name
@@ -199,12 +199,12 @@ export default function OnboardingPage() {
 
 const visibleUniversities = Array.from(
   new Set([
-    ...UNIVERSITIES.filter(
+    ...UNIVERSITIES_WITH_RESEARCH.filter(
       (university) =>
         university.id === universityId
     ),
     ...filteredUniversities.slice(0, 6),
-    ...UNIVERSITIES.filter(
+    ...UNIVERSITIES_WITH_RESEARCH.filter(
       (university) =>
         university.id === "other"
     ),
@@ -222,7 +222,7 @@ const visibleUniversities = Array.from(
     setDepartment("");
     setError("");
 
-    const university = UNIVERSITIES.find(
+    const university = UNIVERSITIES_WITH_RESEARCH.find(
       (u) => u.id === id
     );
 
@@ -543,7 +543,7 @@ const visibleUniversities = Array.from(
 <small>
   {universitySearch.trim()
     ? `검색 결과 ${filteredUniversities.length}개`
-    : `총 ${UNIVERSITIES.length - 1}개 학교 검색 가능`}
+    : `총 ${UNIVERSITIES_WITH_RESEARCH.length - 1}개 학교 검색 가능`}
 </small>
 
 {filteredUniversities.length === 0 && (
@@ -581,8 +581,20 @@ const visibleUniversities = Array.from(
                       </span>
 
                       <strong>
-                        {university.name}
-                      </strong>
+  {university.name}
+  {university.hasResearch && (
+    <small
+      style={{
+        marginLeft: "8px",
+        color: "#16a34a",
+        fontSize: "11px",
+        fontWeight: 600,
+      }}
+    >
+      조사 자료 있음
+    </small>
+  )}
+</strong>
 
                       <small>
                         {university.id === "hannam"

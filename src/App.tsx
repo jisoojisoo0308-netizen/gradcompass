@@ -1,3 +1,4 @@
+import PremiumPage from "./pages/PremiumPage";import LoginPage from "./pages/LoginPage";
 import {
   Routes,
   Route,
@@ -55,7 +56,9 @@ function ProtectedLayout() {
 
 export default function App() {
   return (
-    <Routes>
+  <Routes>
+    <Route path="/premium" element={<PremiumPage />} />
+  <Route path="/login" element={<LoginPage />} />
 
       <Route
         path="/onboarding"

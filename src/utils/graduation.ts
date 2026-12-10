@@ -159,7 +159,14 @@ export function evaluateGraduation(
       );
     }
   }
-
+if (unmet.length === 0) {
+  return {
+    status: "unknown",
+    unmet: [
+      "설정된 졸업 요건을 모두 충족했습니다. 최종 졸업 가능 여부는 대학의 공식 기준을 확인해 주세요.",
+    ],
+  };
+}
   return {
   status: unmet.length === 0 ? "eligible" : "ineligible",
   unmet,

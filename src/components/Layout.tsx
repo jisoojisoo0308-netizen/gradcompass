@@ -1,3 +1,4 @@
+import AccountButton from "./AccountButton";
 import type {
   UserProfile,
   FeatureSettings,
@@ -15,6 +16,8 @@ import { NAV_ITEMS } from "../data/nav";
 import "../App.css";
 
 const ICON_PATHS: Record<string, string> = {
+  "/premium":
+  "M12 3l2.5 5.5 6 .8-4.3 4.2 1 6L12 16.7 6.8 19.5l1-6L3.5 9.3l6-.8L12 3z",
   "/":
     "M3 3h7v7H3z M14 3h7v7h-7z M3 14h7v7H3z M14 14h7v7h-7z",
 
@@ -83,13 +86,12 @@ function Icon({
     </svg>
   );
 }
-
 const NAV_GROUPS = [
   {
     title: "OVERVIEW",
     paths: ["/"],
   },
-    {
+  {
     title: "ACADEMIC",
     paths: [
       "/courses",
@@ -111,11 +113,14 @@ const NAV_GROUPS = [
     ],
   },
   {
+    title: "PREMIUM",
+    paths: ["/premium"],
+  },
+  {
     title: "SETTINGS",
     paths: ["/settings"],
   },
 ];
-
 // 메뉴와 사용자 기능 설정 연결
 
 const FEATURE_MENU_MAP: Record<
@@ -375,7 +380,17 @@ export default function Layout({
             key={location.pathname}
             className="app-page"
           >
-            <Outlet />
+          <div
+  style={{
+    display: "flex",
+    justifyContent: "flex-end",
+    padding: "12px 24px",
+  }}
+>
+  <AccountButton />
+</div>
+
+<Outlet />
           </div>
         </main>
       </div>

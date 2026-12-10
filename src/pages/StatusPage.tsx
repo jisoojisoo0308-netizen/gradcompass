@@ -56,6 +56,7 @@ function ProgressItem({
     <div className="sp-progress-item">
 
       <div className="sp-between">
+        
         <strong>{name}</strong>
 
         <span
@@ -170,6 +171,21 @@ export default function StatusPage() {
   const maxGpa = GRADE_MAX[scale];
   const gpa = calcGpa(courses.value, scale);
   const req = requirement.value;
+  const requiredCourseProgress = (req?.requiredCourseNames ?? []).map(
+  (name) => ({
+    name,
+    done: courses.value.some(
+      (course) =>
+        course.name.trim() === name.trim() &&
+        course.status === "completed" &&
+        course.grade !== undefined &&
+        course.grade !== "F" &&
+        course.grade !== "NP"
+    ),
+  })
+);
+
+const extraConditionProgress = req?.extraConditions ?? [];
   const chapelEnabled =
   settings.value.features?.chapel !== false;
 
@@ -263,7 +279,47 @@ const certificationResult = calcCertification(
 
   return (
     <div className="gc-status-page">
+{(requiredCourseProgress.length > 0 ||
+  extraConditionProgress.length > 0) && (
+  <section
+    style={{
+      padding: "24px",
+      border: "1px solid #e2e8f0",
+      borderRadius: "16px",
+      marginBottom: "20px",
+    }}
+  >
+    <h3>필수 졸업요건 체크리스트</h3>
 
+    {requiredCourseProgress.length > 0 && (
+      <>
+        <h4>필수 이수 과목</h4>
+
+        {requiredCourseProgress.map((course, index) => (
+          <p key={index}>
+            {course.done ? "✅" : "⬜"} {course.name}
+            {" — "}
+            {course.done ? "이수 완료" : "미이수"}
+          </p>
+        ))}
+      </>
+    )}
+
+    {extraConditionProgress.length > 0 && (
+      <>
+        <h4>기타 졸업 요건</h4>
+
+        {extraConditionProgress.map((condition) => (
+          <p key={condition.id}>
+            {condition.done ? "✅" : "⬜"} {condition.name}
+            {" — "}
+            {condition.done ? "충족" : "미충족"}
+          </p>
+        ))}
+      </>
+    )}
+  </section>
+)}
       <header className="sp-header">
         <div>
           <span className="sp-eyebrow">

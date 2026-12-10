@@ -9,5 +9,6 @@ export const NAV_ITEMS = [
   { path: "/certs", label: "자격증" },
   { path: "/certification", label: "졸업인증제" },
   { path: "/calendar", label: "캘린더·일정" },
+  { path: "/premium", label: "프리미엄" },
   { path: "/settings", label: "설정·데이터" },
 ];

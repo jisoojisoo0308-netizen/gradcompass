@@ -1,12 +1,16 @@
+import { formatResearchDetails } from "../data/researchLabels";
+import {
+  getResearchCreditSuggestions,
+  getResearchRequirementSections,
+} from "../data/researchRequirements";
 import { UNIVERSITY_REQUIREMENTS } from "../data/universityRequirements";
 import { GRADE_MAX, GRADE_SCALE_LABELS } from "../data/grades";
 import { useState } from "react";
 import { useLocalStorage } from "../hooks/useLocalStorage";
 import { STORAGE_KEYS } from "../data/storageKeys";
-import { DEFAULT_CATEGORIES } from "../data/categories";
 import type { Requirement, Settings } from "../types";
 import "./RequirementsPage.css";
-
+import { getGraduationCategories } from "../data/categories";
 const DEFAULT_SETTINGS: Settings = {
   schemaVersion: 1,
   gradeScale: 4.5,
@@ -37,7 +41,7 @@ const matchedPreset = UNIVERSITY_REQUIREMENTS.find(
   const chapelEnabled =
   settings.value.features?.chapel !== false;
 
-  const categories = DEFAULT_CATEGORIES.map((category) => ({
+  const categories = getGraduationCategories(profile?.majorType).map((category) => ({
     ...category,
     requiredCredits:
       saved?.categories.find((c) => c.id === category.id)
@@ -75,6 +79,14 @@ const matchedPreset = UNIVERSITY_REQUIREMENTS.find(
         : ""
     );
 
+const [requiredCourses, setRequiredCourses] = useState(
+  (saved?.requiredCourseNames ?? []).join("\n")
+);
+
+const [extraConditions, setExtraConditions] = useState(
+  saved?.extraConditions ?? []
+);
+
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [message, setMessage] = useState("");
   const [isError, setIsError] = useState(false);
@@ -111,7 +123,11 @@ const matchedPreset = UNIVERSITY_REQUIREMENTS.find(
     "#8b5cf6",
   ];
 
-  const isDirty =
+const isDirty =
+  JSON.stringify(extraConditions) !==
+    JSON.stringify(saved?.extraConditions ?? []) ||
+  requiredCourses !==
+  (saved?.requiredCourseNames ?? []).join("\n") ||
     totalCredits !== (saved ? String(saved.totalCredits) : "") ||
     minGpa !== String(saved?.minGpa ?? "") ||
     requiredCertCount !== String(saved?.requiredCertCount ?? "") ||
@@ -188,8 +204,34 @@ const handleLoadPreset = () => {
     return;
   }
 
-  setTotalCredits(String(preset.totalCredits));
+setTotalCredits(String(preset.totalCredits));
 
+setExtraConditions((prev) => {
+  const merged = [...prev];
+
+  for (const condition of preset.extraConditions ?? []) {
+    const exists = merged.some(
+      (item) => item.name.trim() === condition.name.trim()
+    );
+
+    if (!exists) {
+      merged.push({
+        ...condition,
+        done: false,
+      });
+    }
+  }
+
+  return merged;
+});
+setRequiredCourses((prev) =>
+  Array.from(
+    new Set([
+      ...prev.split("\n").map((name) => name.trim()).filter(Boolean),
+      ...(preset.requiredCourseNames ?? []),
+    ])
+  ).join("\n")
+);
   setCategoryCredits(
     Object.fromEntries(
       categories.map((category) => [
@@ -251,7 +293,11 @@ const handleLoadPreset = () => {
       )
     );
 
-    setMinGpa(String(saved?.minGpa ?? ""));
+setMinGpa(String(saved?.minGpa ?? ""));
+setExtraConditions(saved?.extraConditions ?? []);
+    setRequiredCourses(
+  (saved?.requiredCourseNames ?? []).join("\n")
+);
     setRequiredCertCount(String(saved?.requiredCertCount ?? ""));
     setRequiredChapelSemesters(
       String(saved?.requiredChapelSemesters ?? "")
@@ -273,7 +319,13 @@ const handleLoadPreset = () => {
       return;
     }
 
-    const found: Record<string, string> = {};
+const found: Record<string, string> = {};
+
+if (extraConditions.some((item) => !item.name.trim())) {
+  setIsError(true);
+  setMessage("추가 졸업 요건의 이름을 입력해 주세요.");
+  return;
+}
 
     // 총 졸업 학점 검증
     if (!totalCredits.trim()) {
@@ -377,11 +429,17 @@ const handleLoadPreset = () => {
         ? Number(requiredChapelSemesters)
         : undefined,
 
-      requiredCourseNames:
-        saved?.requiredCourseNames ?? [],
+      requiredCourseNames: Array.from(
+  new Set(
+    requiredCourses
+    
+      .split("\n")
+      .map((name) => name.trim())
+      .filter(Boolean)
+  )
+),
 
-      extraConditions:
-        saved?.extraConditions ?? [],
+extraConditions: extraConditions,
     };
 
     const ok = requirement.update(next);
@@ -572,7 +630,146 @@ const handleLoadPreset = () => {
     </div>
   )}
 </section>
+{profile?.university === "한남대학교" &&
+  profile?.department === "경영정보학과" &&
+  profile?.admissionYear === 2025 &&
+  profile?.majorType === "single" && (
+    <div
+      style={{
+        padding: "20px",
+        marginTop: "16px",
+        marginBottom: "16px",
+        border: "1px solid #c7d2fe",
+        borderRadius: "12px",
+      }}
+    >
+      <h3>2025학년도 경영정보학과 졸업 기준</h3>
+
+      <p>총 졸업학점: 126학점</p>
+      <p>전공기초 필수: 6학점</p>
+      <p>전공필수: 15학점</p>
+      <p>공통교양: 13학점</p>
+      <p>선택교양: 17학점</p>
+      <p>전체 교양: 30학점</p>
+      <p>채플 공통 기준: 4학기</p>
+      <p>봉사활동: 신입생 40시간 / 편입생 20시간</p>
+
+      <button
+        type="button"
+        onClick={() => {
+          if (
+            window.confirm(
+              "2025학년도 경영정보학과 총 졸업학점 126학점을 불러올까요?"
+            )
+          ) {
+            setTotalCredits("126");
+          }
+        }}
+        style={{
+          padding: "12px 18px",
+          background: "#4f46e5",
+          color: "white",
+          border: "none",
+          borderRadius: "8px",
+          cursor: "pointer",
+        }}
+      >
+        졸업학점 불러오기
+      </button>
+
+      <p style={{ fontSize: "12px", marginTop: "12px" }}>
+        일부 확인된 요건입니다. 나머지 졸업요건은
+        입학 유형 및 학과 기준에 따라 확인해야 합니다.
+      </p>
+
+      <a
+        href="https://www.hannam.ac.kr/data/edu_mis_2025.pdf"
+        target="_blank"
+        rel="noopener noreferrer"
+      >
+        공식 교육과정 편람 확인
+      </a>
+    </div>
+)}{profile &&
+  getResearchCreditSuggestions(profile.university).map(
+    (item, index) => (
+      <section
+        key={index}
+        style={{
+          padding: "20px",
+          margin: "16px 0",
+          border: "1px solid #c7d2fe",
+          borderRadius: "12px",
+        }}
+      >
+        <h3>대학 졸업학점 조사 자료</h3>
+
+        <h2>{item.credits}학점</h2>
+
+        <p>적용 대상: {item.scope}</p>
+
+        <p>
+          학과, 학번, 전공 유형 및 예외 규정을
+          반드시 확인해 주세요.
+        </p>
+
+        <details>
+          <summary>세부 기준 및 예외 규정</summary>
+          <pre
+            style={{
+              whiteSpace: "pre-wrap",
+              overflowWrap: "anywhere",
+              fontSize: "12px",
+            }}
+          >
+           {formatResearchDetails(item.details)}
+          </pre>
+        </details>
+
+        {item.sources.map((source, i) => (
+          <p key={i}>
+            <a
+              href={source.url}
+              target="_blank"
+              rel="noopener noreferrer"
+            >
+              {source.title}
+            </a>
+          </p>
+        ))}
+
+        <button
+        disabled={!/^verified(?:_|$)/.test(item.status)}
+          type="button"
+          onClick={() => {
+            if (
+              window.confirm(
+                "본인의 학과, 학번 및 예외 규정을 확인했으며 해당 졸업학점을 적용하시겠습니까?"
+              )
+            ) {
+              setTotalCredits(String(item.credits));
+            }
+          }}
+          style={{
+            padding: "12px 18px",
+            background: "#4f46e5",
+            color: "white",
+            border: "none",
+            borderRadius: "8px",
+            cursor: "pointer",
+          }}
+        >
+         {/^verified(?:_|$)/.test(item.status)
+  ? "확인 후 졸업학점 적용"
+  : "참고 자료 · 직접 설정 필요"}
+        </button>
+      </section>
+    )
+  )}
       {requirement.error && (
+
+
+
         <div className="rp-alert error" role="alert">
           {requirement.error === "unavailable"
             ? "이 환경에서는 데이터가 저장되지 않습니다."
@@ -765,8 +962,194 @@ const handleLoadPreset = () => {
                   </p>
                 </div>
               </div>
+<div className="rp-field" style={{ marginBottom: "20px" }}>
+  <label htmlFor="required-courses">
+    필수 이수 과목
+  </label>
 
-              <div className="rp-extra-grid">
+  <textarea
+    id="required-courses"
+    rows={5}
+    value={requiredCourses}
+    placeholder={"기업가정신\n전공필수 과목명"}
+    onChange={(e) => {
+      setRequiredCourses(e.target.value);
+      clearMessage();
+    }}
+    style={{
+      width: "100%",
+      padding: "12px",
+      border: "1px solid #d1d5db",
+      borderRadius: "10px",
+      resize: "vertical",
+      fontFamily: "inherit",
+    }}
+  />
+
+  <small className="rp-hint">
+    필수 과목을 한 줄에 하나씩 입력해 주세요.
+  </small>
+</div>
+            <div className="rp-field" style={{ marginBottom: "20px" }}>
+  <label>기타 필수 졸업 요건</label>
+
+  {extraConditions.map((condition) => (
+    <div
+      key={condition.id}
+      style={{
+        display: "flex",
+        alignItems: "center",
+        gap: "10px",
+        marginBottom: "10px",
+      }}
+    >
+      <input
+        type="checkbox"
+        checked={condition.done}
+        onChange={(e) => {
+          setExtraConditions((prev) =>
+            prev.map((item) =>
+              item.id === condition.id
+                ? { ...item, done: e.target.checked }
+                : item
+            )
+          );
+          clearMessage();
+        }}
+      />
+
+      <input
+        type="text"
+        value={condition.name}
+        placeholder="예: 봉사활동 40시간"
+        onChange={(e) => {
+          setExtraConditions((prev) =>
+            prev.map((item) =>
+              item.id === condition.id
+                ? { ...item, name: e.target.value }
+                : item
+            )
+          );
+          clearMessage();
+        }}
+        style={{ flex: 1, minWidth: 0 }}
+      />
+
+      <button
+        type="button"
+        className="rp-secondary"
+        onClick={() => {
+          setExtraConditions((prev) =>
+            prev.filter((item) => item.id !== condition.id)
+          );
+          clearMessage();
+        }}
+      >
+        삭제
+      </button>
+    </div>
+  ))}
+
+  <button
+    type="button"
+    className="rp-secondary"
+    onClick={() => {
+      setExtraConditions((prev) => [
+        ...prev,
+        {
+          id: crypto.randomUUID(),
+          name: "",
+          done: false,
+        },
+      ]);
+      clearMessage();
+    }}
+  >
+    + 졸업 요건 추가
+  </button>
+
+  <small className="rp-hint">
+    봉사활동, 졸업논문, 외국어 인증 등
+    추가 요건을 등록하고 충족 여부를 관리하세요.
+  </small>
+</div>
+{profile && (
+  <section
+    style={{
+      padding: "20px",
+      margin: "16px 0",
+      border: "1px solid #c7d2fe",
+      borderRadius: "12px",
+    }}
+  >
+    <h3>대학별 세부 졸업요건</h3>
+
+    <p>
+      {profile.university} · {profile.department} ·{" "}
+      {profile.admissionYear}학번
+    </p>
+
+    <p style={{ fontSize: "13px", color: "#64748b" }}>
+      대학 공식 자료를 바탕으로 수집한 참고 정보입니다.
+      본인의 학과 및 학번별 적용 기준을 확인해 주세요.
+    </p>
+
+    {getResearchRequirementSections(
+      profile.university
+    ).length === 0 && (
+      <p>현재 제공 가능한 구조화된 세부 자료가 없습니다.</p>
+    )}
+
+    {getResearchRequirementSections(
+      profile.university
+    ).map((item, index) => (
+      <details
+        key={index}
+        style={{
+          padding: "14px",
+          margin: "10px 0",
+          border: "1px solid #e2e8f0",
+          borderRadius: "8px",
+        }}
+      >
+        <summary
+          style={{
+            fontWeight: 600,
+            cursor: "pointer",
+          }}
+        >
+          {item.title}
+        </summary>
+
+        <pre
+          style={{
+            whiteSpace: "pre-wrap",
+            overflowWrap: "anywhere",
+            fontSize: "13px",
+            lineHeight: 1.8,
+          }}
+        >
+       {formatResearchDetails(item.details)}
+        </pre>
+
+        <p><strong>관련 출처</strong></p>
+
+        {item.sources.map((source, i) => (
+          <p key={i}>
+            <a
+              href={source.url}
+              target="_blank"
+              rel="noopener noreferrer"
+            >
+              {source.title}
+            </a>
+          </p>
+        ))}
+      </details>
+    ))}
+  </section>
+)}
+<div className="rp-extra-grid"></div>  <div className="rp-extra-grid">
 
                 <div className="rp-extra-field">
 

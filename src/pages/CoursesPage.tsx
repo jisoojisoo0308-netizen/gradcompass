@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { useLocalStorage } from "../hooks/useLocalStorage";
 import { STORAGE_KEYS } from "../data/storageKeys";
-import { COURSE_CATEGORIES, TERMS } from "../data/categories";
+import { getCourseCategories, TERMS } from "../data/categories";
 import { GRADE_MAX } from "../data/grades";
 import type { Course, Settings } from "../types";
 import CourseForm from "../components/CourseForm";
@@ -40,7 +40,9 @@ export default function CoursesPage() {
   const [statusFilter, setStatusFilter] = useState("");
   const [message, setMessage] = useState("");
 
-  const categories = COURSE_CATEGORIES;
+const categories = getCourseCategories(
+  settings.value.profile?.majorType
+);
   const scale = settings.value.gradeScale;
 
   const editingCourse = courses.value.find(
