@@ -1,3 +1,4 @@
+import CourseCatalogSearch from "./CourseCatalogSearch";
 import { useState } from "react";
 import type { Category, Course, GradeScale } from "../types";
 import { GRADE_OPTIONS } from "../data/grades";
@@ -6,6 +7,8 @@ import { validateCourse } from "../utils/validate";
 import type { CourseInput, CourseErrors } from "../utils/validate";
 
 interface Props {
+  university?: string;
+department?: string;
   scale: GradeScale;
   categories: Category[];
   existing: Course[];
@@ -41,6 +44,8 @@ function toInput(initial?: Course): CourseInput {
 }
 
 export default function CourseForm({
+  university = "",
+department = "",
   scale,
   categories,
   existing,
@@ -159,6 +164,27 @@ export default function CourseForm({
       onSubmit={handleSubmit}
       noValidate
     >
+      <CourseCatalogSearch
+  university={university}
+  department={department}
+  onSelect={(course) => {
+    setInput((prev) => ({
+      ...prev,
+      name: course.name,
+      credits: String(course.credits),
+      categoryId: categories.some(
+        (c) => c.id === course.categoryId
+      )
+        ? course.categoryId
+        : "",
+      grade: "",
+    }));
+
+    setErrors({});
+    setSaveFailed(false);
+  }}
+/>
+      
       <div className="cp-form-grid">
         <div className="cp-field cp-field-wide">
           <label htmlFor="course-name">

@@ -4,6 +4,11 @@ import type { Category, Term } from "../types";
 export const CHAPEL_CATEGORY_ID = "chapel";
 
 export const DEFAULT_CATEGORIES: Category[] = [
+  {
+  id: "major-foundation",
+  name: "전공기초",
+  requiredCredits: 0,
+},
   { id: "major-required", name: "전공필수", requiredCredits: 0 },
   { id: "major-elective", name: "전공선택", requiredCredits: 0 },
   { id: "general-required", name: "교양필수", requiredCredits: 0 },

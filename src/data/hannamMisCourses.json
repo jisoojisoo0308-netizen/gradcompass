@@ -1,0 +1,97 @@
+{
+  "university": "한남대학교",
+  "department": "경영정보학과",
+  "curriculumYear": 2026,
+  "verificationStatus": "partial",
+  "autoApplyEligible": false,
+  "courses": [
+    {
+      "code": "10720",
+      "name": "경영학원론",
+      "credits": 3,
+      "categoryId": "major-foundation",
+      "year": 1,
+      "term": "1학기"
+    },
+    {
+      "code": "12706",
+      "name": "비즈니스프로그래밍기초",
+      "credits": 3,
+      "categoryId": "major-required",
+      "year": 1,
+      "term": "1학기"
+    },
+    {
+      "code": "10990",
+      "name": "데이터베이스",
+      "credits": 3,
+      "categoryId": "major-required",
+      "year": 2,
+      "term": "1학기"
+    },
+    {
+      "code": "23027",
+      "name": "미디어제작프로젝트",
+      "credits": 3,
+      "categoryId": "major-elective",
+      "year": 2,
+      "term": "1학기"
+    },
+    {
+      "code": "22134",
+      "name": "재무관리",
+      "credits": 3,
+      "categoryId": "major-elective",
+      "year": 2,
+      "term": "1학기"
+    },
+    {
+      "code": "19557",
+      "name": "시스템분석과설계",
+      "credits": 3,
+      "categoryId": "major-required",
+      "year": 3,
+      "term": "1학기"
+    },
+    {
+      "code": "23031",
+      "name": "전자상거래",
+      "credits": 3,
+      "categoryId": "major-required",
+      "year": 3,
+      "term": "1학기"
+    },
+    {
+      "code": "25081",
+      "name": "경영전략과컨설팅",
+      "credits": 3,
+      "categoryId": "major-elective",
+      "year": 3,
+      "term": "2학기"
+    },
+    {
+      "code": "25078",
+      "name": "마케팅과딥러닝",
+      "credits": 3,
+      "categoryId": "major-elective",
+      "year": 4,
+      "term": "1학기"
+    },
+    {
+      "code": "23034",
+      "name": "글로벌경영전략",
+      "credits": 3,
+      "categoryId": "major-elective",
+      "year": 4,
+      "term": "1학기"
+    },
+    {
+      "code": "25647",
+      "name": "국제소셜미디어융합캡스톤디자인",
+      "credits": 3,
+      "categoryId": "major-required",
+      "year": 4,
+      "term": "2학기"
+    }
+  ]
+}

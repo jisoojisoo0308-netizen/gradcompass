@@ -289,6 +289,8 @@ const categories = getCourseCategories(
           </div>
 
           <CourseForm
+          university={settings.value.profile?.university ?? ""}
+department={settings.value.profile?.department ?? ""}
             key={editingCourse?.id ?? "add"}
             scale={scale}
             categories={categories}

@@ -524,3 +524,78 @@
     font-size: 13px;
   }
 }
+/* 교육과정 과목 검색 */
+
+.catalog-search {
+  padding: 20px;
+  margin-bottom: 20px;
+  border: 1px solid #ddd6fe;
+  border-radius: 16px;
+  background: #f8f7ff;
+}
+
+.catalog-title {
+  font-size: 16px;
+  font-weight: 800;
+  color: #5b21b6;
+  margin-bottom: 8px;
+}
+
+.catalog-description {
+  font-size: 12px;
+  line-height: 1.7;
+  color: #64748b;
+  margin: 8px 0;
+}
+
+.catalog-search input {
+  width: 100%;
+  box-sizing: border-box;
+  border: 1px solid #d8d5e5;
+  border-radius: 10px;
+  padding: 12px 14px;
+  background: white;
+  color: #1e293b;
+  font-size: 14px;
+  outline: none;
+}
+
+.catalog-search input:focus {
+  border-color: #8b5cf6;
+}
+
+.catalog-results {
+  display: grid;
+  gap: 8px;
+  margin-top: 12px;
+  max-height: 280px;
+  overflow-y: auto;
+}
+
+.catalog-result {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 6px;
+  padding: 12px 14px;
+  border: 1px solid #e2e8f0;
+  border-radius: 10px;
+  background: white;
+  color: #1e293b;
+  cursor: pointer;
+  text-align: left;
+}
+
+.catalog-result:hover {
+  border-color: #8b5cf6;
+  background: #ede9fe;
+}
+
+.catalog-result strong {
+  font-size: 14px;
+}
+
+.catalog-result span {
+  font-size: 12px;
+  color: #64748b;
+}
