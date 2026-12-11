@@ -27,6 +27,11 @@ export default function RequirementsPage() {
   );
 
   const saved = requirement.value;
+  const [requiredCourseNames, setRequiredCourseNames] =
+  useState<string[]>(saved?.requiredCourseNames ?? []);
+
+const [newRequiredCourse, setNewRequiredCourse] =
+  useState("");
   const profile = settings.value.profile;
   const researchEntries = profile ? findUniversityResearch(profile.university) : [];
 
@@ -117,14 +122,16 @@ const matchedPreset = UNIVERSITY_REQUIREMENTS.find(
   ];
 
   const isDirty =
-    totalCredits !== (saved ? String(saved.totalCredits) : "") ||
-    minGpa !== String(saved?.minGpa ?? "") ||
-    requiredCertCount !== String(saved?.requiredCertCount ?? "") ||
-    requiredChapelSemesters !==
-      String(saved?.requiredChapelSemesters ?? "") ||
-    categories.some(
-      (c) => categoryCredits[c.id] !== String(c.requiredCredits)
-    );
+  totalCredits !== (saved ? String(saved.totalCredits) : "") ||
+  minGpa !== String(saved?.minGpa ?? "") ||
+  requiredCertCount !== String(saved?.requiredCertCount ?? "") ||
+  requiredChapelSemesters !==
+    String(saved?.requiredChapelSemesters ?? "") ||
+  JSON.stringify(requiredCourseNames) !==
+    JSON.stringify(saved?.requiredCourseNames ?? []) ||
+  categories.some(
+    (c) => categoryCredits[c.id] !== String(c.requiredCredits)
+  );
 
   const clearMessage = () => {
     setMessage("");
@@ -168,7 +175,56 @@ const matchedPreset = UNIVERSITY_REQUIREMENTS.find(
     setIsError(false);
     setMessage("추천값을 입력했습니다. 공식 기준을 확인한 후 저장해 주세요.");
   };
+const applyAllSmart = () => {
+  const applicable = smartItems.filter(canApplySmart);
 
+  if (applicable.length === 0) {
+    window.alert("적용 가능한 추천 요건이 없습니다.");
+    return;
+  }
+
+  const summary = applicable
+    .map((item) => `${item.label}: ${item.value}`)
+    .join("\n");
+
+  if (!window.confirm(
+    `다음 추천 요건을 적용하시겠습니까?\n\n${summary}\n\n공식 졸업 기준과 일치하는지 확인해 주세요.`
+  )) return;
+
+  for (const item of applicable) {
+    const value = String(item.value);
+
+    switch (item.key) {
+      case "totalCredits":
+        setTotalCredits(value);
+        break;
+
+      case "minGpa":
+        setMinGpa(value);
+        break;
+
+      case "requiredCertCount":
+        setRequiredCertCount(value);
+        break;
+
+      case "requiredChapelSemesters":
+        setRequiredChapelSemesters(value);
+        break;
+
+      default:
+        setCategoryCredits((prev) => ({
+          ...prev,
+          [item.key]: value,
+        }));
+    }
+  }
+
+  setErrors({});
+  setIsError(false);
+  setMessage(
+    `${applicable.length}개의 추천 요건을 입력했습니다. 확인 후 저장해 주세요.`
+  );
+};
 const handleLoadPreset = () => {
   if (!matchedPreset) return;
 
@@ -292,8 +348,14 @@ const handleLoadPreset = () => {
       String(saved?.requiredChapelSemesters ?? "")
     );
 
-    setErrors({});
-    clearMessage();
+    setRequiredCourseNames(
+  saved?.requiredCourseNames ?? []
+);
+
+setNewRequiredCourse("");
+
+setErrors({});
+clearMessage();
   };
 
   const handleSubmit = (e: React.FormEvent) => {
@@ -412,8 +474,7 @@ const handleLoadPreset = () => {
         ? Number(requiredChapelSemesters)
         : undefined,
 
-      requiredCourseNames:
-        saved?.requiredCourseNames ?? [],
+    requiredCourseNames: requiredCourseNames,
 
       extraConditions:
         saved?.extraConditions ?? [],
@@ -529,6 +590,15 @@ const handleLoadPreset = () => {
 {smartItems.length > 0 && (
   <section style={{ marginTop: "20px", marginBottom: "20px" }}>
     <h3>맞춤 졸업요건 추천</h3>
+    <button
+  type="button"
+  className="rp-primary"
+  onClick={applyAllSmart}
+  disabled={!smartItems.some(canApplySmart)}
+  style={{ margin: "12px 0" }}
+>
+  적용 가능한 추천값 일괄 입력
+</button>
     <p>학과·학번별 적용 여부를 확인한 뒤 필요한 항목만 적용하세요. 미확인 항목은 직접 입력해야 합니다.</p>
     {smartItems.map((item) => (
       <div key={item.key} style={{ padding: "12px 0", borderBottom: "1px solid #e5e7eb" }}>
@@ -678,7 +748,90 @@ const handleLoadPreset = () => {
           성적 체계 설정을 불러오지 못했습니다.
         </div>
       )}
+<section className="rp-card">
+  <h3>필수 이수 과목</h3>
 
+  <p>
+    소속 학과에서 반드시 이수해야 하는 과목을 등록하세요.
+  </p>
+
+  <div
+  className="rp-field"
+  style={{
+    display: "flex",
+    flexDirection: "row",
+    alignItems: "center",
+    flexWrap: "wrap",
+    gap: "12px",
+    marginTop: "16px",
+    marginBottom: "16px",
+  }}
+>
+    <input
+      type="text"
+      placeholder="필수 과목명 입력"
+      value={newRequiredCourse}
+      onChange={(e) =>
+        setNewRequiredCourse(e.target.value)
+      }
+    />
+
+    <button
+    className="rp-primary"
+      type="button"
+      onClick={() => {
+        const name = newRequiredCourse.trim();
+
+        if (!name) return;
+
+        if (requiredCourseNames.includes(name)) {
+          window.alert("이미 등록된 과목입니다.");
+          return;
+        }
+
+        setRequiredCourseNames((prev) => [
+          ...prev,
+          name,
+        ]);
+
+        setNewRequiredCourse("");
+      }}
+    >
+      추가
+    </button>
+  </div>
+
+  {requiredCourseNames.length === 0 && (
+    <p>등록된 필수 과목이 없습니다.</p>
+  )}
+
+  {requiredCourseNames.map((name) => (
+    <div
+      key={name}
+      style={{
+        display: "flex",
+        justifyContent: "space-between",
+        alignItems: "center",
+        padding: "12px 0",
+        borderBottom: "1px solid #e5e7eb",
+      }}
+    >
+      <strong>{name}</strong>
+
+     <button
+  type="button"
+  className="rp-secondary"
+  onClick={() =>
+    setRequiredCourseNames((prev) =>
+      prev.filter((item) => item !== name)
+    )
+  }
+>
+  삭제
+</button>
+    </div>
+  ))}
+</section>
       <div className="rp-summary">
 
         <div className="rp-card rp-metric">
@@ -1110,14 +1263,44 @@ const handleLoadPreset = () => {
                 </div>
               </div>
 
-              <div className="rp-detail-row">
-                <span>최저 평균 평점</span>
-                <strong>
-                  {minGpa.trim()
-                    ? `${minGpa} / ${scale}`
-                    : "미설정"}
-                </strong>
-              </div>
+<div className="rp-detail-row">
+  <span>필수 이수 과목</span>
+  <strong>{requiredCourseNames.length}개</strong>
+</div>
+
+{requiredCourseNames.length > 0 && (
+  <div
+    style={{
+      display: "flex",
+      flexDirection: "column",
+      gap: "8px",
+      margin: "12px 0",
+    }}
+  >
+    {requiredCourseNames.map((name) => (
+      <div
+        key={name}
+        style={{
+          padding: "10px 12px",
+          background: "rgba(99, 102, 241, 0.08)",
+          borderRadius: "8px",
+          fontSize: "14px",
+        }}
+      >
+        {name}
+      </div>
+    ))}
+  </div>
+)}
+
+<div className="rp-detail-row">
+  <span>최저 평균 평점</span>
+  <strong>
+    {minGpa.trim()
+      ? `${minGpa} / ${scale}`
+      : "미설정"}
+  </strong>
+</div>
 
               <div className="rp-detail-row">
                 <span>필수 자격증</span>
