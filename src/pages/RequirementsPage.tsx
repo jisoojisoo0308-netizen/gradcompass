@@ -1,6 +1,10 @@
 import { getSmartRequirements, type SmartRequirementItem } from "../data/smartRequirements";
 import { findUniversityResearch } from "../data/universityResearchLookup";
 import { UNIVERSITY_REQUIREMENTS } from "../data/universityRequirements";
+import {
+  getDepartmentRequirements,
+  getHannamMisReference,
+} from "../data/departmentRequirements";
 import { GRADE_MAX, GRADE_SCALE_LABELS } from "../data/grades";
 import { useState } from "react";
 import { useLocalStorage } from "../hooks/useLocalStorage";
@@ -44,6 +48,7 @@ const [newExtraCondition, setNewExtraCondition] =
 
 const matchedPreset = UNIVERSITY_REQUIREMENTS.find(
   (preset) =>
+    profile?.admissionType !== "transfer" &&
     preset.university === profile?.university &&
     preset.department === profile?.department &&
     preset.admissionYear === profile?.admissionYear &&
@@ -60,7 +65,17 @@ const matchedPreset = UNIVERSITY_REQUIREMENTS.find(
   }));
 
   const scale = GRADE_MAX[settings.value.gradeScale];
-  const smartItems = getSmartRequirements(profile);
+ const smartItems = getSmartRequirements(profile);
+const departmentReferences =
+  getDepartmentRequirements(profile);
+
+const hannamReference =
+  getHannamMisReference(profile);
+const verifiedSmartItems = smartItems.filter(
+  (item) =>
+    item.status === "verified" &&
+    item.value !== null
+);
 
   const [totalCredits, setTotalCredits] = useState(
     saved ? String(saved.totalCredits) : ""
@@ -184,7 +199,7 @@ JSON.stringify(extraConditions) !==
     setMessage("추천값을 입력했습니다. 공식 기준을 확인한 후 저장해 주세요.");
   };
 const applyAllSmart = () => {
-  const applicable = smartItems.filter(canApplySmart);
+  const applicable = verifiedSmartItems.filter(canApplySmart);
 
   if (applicable.length === 0) {
     window.alert("적용 가능한 추천 요건이 없습니다.");
@@ -281,7 +296,7 @@ const handleLoadPreset = () => {
 
   if (
     !window.confirm(
-      "공식 졸업 요건의 학점 및 추가 조건을 불러오시겠습니까?\n\n현재 입력값은 변경되지만 저장 버튼을 누르기 전까지 기존 저장 데이터는 유지됩니다."
+     "공식 졸업요건을 불러오시겠습니까?\n\n학점, 필수 과목, 기타 졸업 조건이 반영됩니다.\n기존에 등록한 필수 과목과 기타 조건은 유지됩니다.\n저장 버튼을 누르기 전까지 기존 저장 데이터는 변경되지 않습니다.\n\n현재 입력값은 변경되지만 저장 버튼을 누르기 전까지 기존 저장 데이터는 유지됩니다."
     )
   ) {
     return;
@@ -322,12 +337,55 @@ const handleLoadPreset = () => {
     )
   );
 
-  setErrors({});
-  setIsError(false);
+  // 검증된 필수 과목 추가
+setRequiredCourseNames((prev) => {
+  const merged = new Map<string, string>();
 
-  setMessage(
-    "학점 및 추가 조건을 불러왔습니다. 내용을 확인한 후 저장해 주세요."
-  );
+  for (const name of [
+    ...prev,
+    ...(preset.requiredCourseNames ?? []),
+  ]) {
+    const key = name.trim().replace(/\s+/g, "");
+
+    if (key && !merged.has(key)) {
+      merged.set(key, name.trim());
+    }
+  }
+
+  return Array.from(merged.values());
+});
+
+// 검증된 기타 졸업 조건 추가
+setExtraConditions((prev) => {
+  const merged = [...prev];
+
+  for (const condition of preset.extraConditions ?? []) {
+    const key = condition.name.trim().replace(/\s+/g, "");
+
+    if (
+      key &&
+      !merged.some(
+        (item) =>
+          item.name.trim().replace(/\s+/g, "") === key
+      )
+    ) {
+      merged.push({
+        ...condition,
+        id: crypto.randomUUID(),
+        done: false,
+      });
+    }
+  }
+
+  return merged;
+});
+
+setErrors({});
+setIsError(false);
+
+setMessage(
+  "검증된 학점, 필수 과목 및 기타 졸업 조건을 불러왔습니다. 내용을 확인한 후 저장해 주세요."
+);
 };
   const handleReset = () => {
     if (
@@ -598,11 +656,24 @@ extraConditions: extraConditions,
 {smartItems.length > 0 && (
   <section style={{ marginTop: "20px", marginBottom: "20px" }}>
     <h3>맞춤 졸업요건 추천</h3>
+    <p
+  style={{
+    fontSize: "13px",
+    color: "#64748b",
+    lineHeight: 1.7,
+    margin: "8px 0",
+  }}
+>
+  대학·학과·학번에 따라 졸업요건이 달라질 수
+  있습니다. 검증된 항목만 일괄 적용할 수 있으며,
+  부분 확인된 항목은 공식 자료를 확인한 후
+  개별 적용해 주세요.
+</p>
     <button
   type="button"
   className="rp-primary"
   onClick={applyAllSmart}
-  disabled={!smartItems.some(canApplySmart)}
+  disabled={!verifiedSmartItems.some(canApplySmart)}
   style={{ margin: "12px 0" }}
 >
   적용 가능한 추천값 일괄 입력
@@ -1051,6 +1122,171 @@ extraConditions: extraConditions,
     </div>
   ))}
 </section>
+{(departmentReferences.length > 0 ||
+  hannamReference !== null) && (
+  <section className="rp-card">
+    <h3>학과별 졸업요건 참고 자료</h3>
+
+    <p
+      style={{
+        fontSize: "13px",
+        color: "#64748b",
+        lineHeight: 1.7,
+      }}
+    >
+      선택한 대학 및 학과와 일치하는 조사 자료입니다.
+      공식 확인이 완료되지 않은 항목은 자동 입력하지
+      않습니다.
+    </p>
+
+    {departmentReferences.map((item) => (
+      <div
+        key={item.id}
+        style={{
+          padding: "18px",
+          marginTop: "16px",
+          border: "1px solid #e2e8f0",
+          borderRadius: "12px",
+        }}
+      >
+        <strong>
+          {item.university} · {profile?.department}
+        </strong>
+
+        <p style={{ color: "#b45309" }}>
+          {item.verification === "verified"
+            ? "검증 자료 · 적용 범위 확인 필요"
+            : item.verification === "partial"
+            ? "부분 확인"
+            : "미검증"}
+        </p>
+
+        <p>
+          총 졸업학점:{" "}
+          {item.totalCredits !== undefined
+            ? `${item.totalCredits}학점`
+            : "확인 필요"}
+        </p>
+
+        <p>
+          최저 평균 평점:{" "}
+          {item.minGpa ?? "확인 필요"}
+        </p>
+
+        {item.requiredCourseNames?.length ? (
+          <p>
+            필수 과목 참고:{" "}
+            {item.requiredCourseNames.join(", ")}
+          </p>
+        ) : null}
+
+        {item.notes.map((note, index) => (
+          <p
+            key={index}
+            style={{
+              fontSize: "13px",
+              color: "#64748b",
+              lineHeight: 1.6,
+            }}
+          >
+            • {note}
+          </p>
+        ))}
+
+        {item.sources.map((source, index) => (
+          <div
+            key={index}
+            style={{ marginTop: "8px" }}
+          >
+            <a
+              href={source.url}
+              target="_blank"
+              rel="noopener noreferrer"
+            >
+              {source.title} ↗
+            </a>
+          </div>
+        ))}
+      </div>
+    ))}
+
+    {hannamReference && (
+      <div
+        style={{
+          padding: "18px",
+          marginTop: "16px",
+          border: "1px solid #e2e8f0",
+          borderRadius: "12px",
+        }}
+      >
+        <strong>
+          한남대학교 경영정보학과 · 2025학번
+        </strong>
+
+        <p style={{ color: "#b45309" }}>
+          부분 확인 · 자동 적용 제한
+        </p>
+
+        <p>
+          총 졸업학점:{" "}
+          {hannamReference.totalCredits}학점
+          (조사 기준)
+        </p>
+
+        <p>
+          전공기초:{" "}
+          {hannamReference.majorFoundationCredits}학점
+          (조사 기준)
+        </p>
+
+        <p>
+          전공필수·전공선택: 공식 최소 이수학점 확인 필요
+        </p>
+
+        <p>
+          교양필수·교양선택: 조사 자료 간 차이 확인 필요
+        </p>
+
+        <p>필수 과목 및 채플: 확인 필요</p>
+
+        <p>봉사활동: 확인 필요</p>
+
+        <p>
+          졸업인증제:{" "}
+          {hannamReference.certification.totalPoints}점
+          (적용 규정 재확인 필요)
+        </p>
+
+        {hannamReference.notes.map((note, index) => (
+          <p
+            key={index}
+            style={{
+              fontSize: "13px",
+              color: "#64748b",
+            }}
+          >
+            • {note}
+          </p>
+        ))}
+
+        {hannamReference.sources.map((source, index) => (
+          <div
+            key={index}
+            style={{ marginTop: "8px" }}
+          >
+            <a
+              href={source.url}
+              target="_blank"
+              rel="noopener noreferrer"
+            >
+              {source.title} ↗
+            </a>
+          </div>
+        ))}
+      </div>
+    )}
+  </section>
+)}
       <div className="rp-summary">
 
         <div className="rp-card rp-metric">

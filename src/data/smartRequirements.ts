@@ -1,4 +1,3 @@
-
 import { getFocusedUniversityData } from "./focusedUniversityData";
 import { isSupportedUniversity } from "./supportedUniversities";
 import type { UserProfile } from "../types";
@@ -21,16 +20,62 @@ function asObject(value: unknown): ResearchObject {
     : {};
 }
 
+function normalize(value: string): string {
+  return value.trim().replace(/\s+/g, "");
+}
+
 function isVerified(value: unknown): boolean {
   return (
     typeof value === "string" &&
-    [
-      "verified",
-      "verified_official",
-      "verified_common",
-      "verified_current_rule",
-      "verified_department",
-    ].includes(value)
+    /^verified(?:_|$)/.test(value)
+  );
+}
+
+function hasExceptions(data: ResearchObject): boolean {
+  const exceptions = data.exceptions;
+
+  return (
+    (exceptions !== undefined &&
+      exceptions !== null &&
+      (!Array.isArray(exceptions) ||
+        exceptions.length > 0)) ||
+    Boolean(data.historical_difference)
+  );
+}
+
+function mergeSuggestions(
+  items: SmartRequirementItem[]
+): SmartRequirementItem[] {
+  const grouped = new Map<
+    string,
+    SmartRequirementItem[]
+  >();
+
+  for (const item of items) {
+    grouped.set(item.key, [
+      ...(grouped.get(item.key) ?? []),
+      item,
+    ]);
+  }
+
+  return Array.from(grouped.values()).map(
+    (group) => {
+      const values = new Set(
+        group.map((item) => item.value)
+      );
+
+      if (values.size > 1) {
+        return {
+          ...group[0],
+          value: null,
+          status: "unknown" as const,
+          note:
+            "조사 자료 간 기준이 다릅니다. 공식 교육과정 확인이 필요합니다.",
+        };
+      }
+
+      return group[0];
+    }
   );
 }
 
@@ -42,6 +87,15 @@ function getUniversitySuggestions(
   );
 
   if (!university) return [];
+
+  // 편입생 및 다전공 학생에게
+  // 일반 신입생 기준 적용 방지
+  if (
+    profile.admissionType === "transfer" ||
+    profile.majorType !== "single"
+  ) {
+    return [];
+  }
 
   const items: SmartRequirementItem[] = [];
 
@@ -77,6 +131,12 @@ function getUniversitySuggestions(
 
     const data = asObject(record.data);
 
+    if (
+      data.verification_status === "requires_review"
+    ) {
+      continue;
+    }
+
     const cohorts = data.priority_cohorts;
 
     if (
@@ -98,46 +158,56 @@ function getUniversitySuggestions(
       academic.graduation_credits
     );
 
-    // 기존 총 졸업학점 추천 기능 유지
-    if (
-      typeof credits.value === "number" &&
-      credits.value > 0 &&
-      typeof credits.status === "string" &&
-      credits.status.startsWith("verified")
-    ) {
-      items.push({
-        key: "totalCredits",
-        label: "총 졸업학점",
-        value: credits.value,
-        status: "partial",
-        note:
-          "조사 기준 학점입니다. 학과별 예외와 적용 학번을 확인한 후 적용해 주세요.",
-      });
-    }
-
-    // 편입 및 다전공 학생에게 일반 전공 기준 적용 방지
-    if (
-      profile.admissionType === "transfer" ||
-      profile.majorType !== "single"
-    ) {
-      continue;
-    }
-
-    // 대학 공통 기준만 추천
+    // 대학 공통 자료만 공통 요건으로 추천
     if (scope.university_common !== true) {
       continue;
     }
 
+    // 총 졸업학점
+    if (
+      typeof credits.value === "number" &&
+      credits.value > 0 &&
+      isVerified(credits.status)
+    ) {
+      if (
+        hasExceptions(credits) ||
+        String(credits.status).includes("department")
+      ) {
+        items.push({
+          key: "totalCredits",
+          label: "총 졸업학점",
+          value: null,
+          status: "unknown",
+          note:
+            `조사 기준은 ${credits.value}학점이나 학과별 예외 또는 교육과정 차이가 있어 직접 확인이 필요합니다.`,
+        });
+      } else {
+        add(
+          "totalCredits",
+          "총 졸업학점",
+          credits.value,
+          credits.status,
+          "대학 공통 조사 기준입니다. 적용 학번과 학과 기준을 확인해 주세요."
+        );
+      }
+    }
+
+    // 최저 평균 평점
     const gpa = asObject(
       academic.minimum_gpa
     );
 
-    add(
-      "minGpa",
-      "최저 평균 평점",
-      gpa.value,
-      gpa.status
-    );
+    if (
+      gpa.status === "verified_common" &&
+      !hasExceptions(gpa)
+    ) {
+      add(
+        "minGpa",
+        "최저 평균 평점",
+        gpa.value,
+        gpa.status
+      );
+    }
 
     const major = asObject(
       academic.major
@@ -151,7 +221,11 @@ function getUniversitySuggestions(
       academic.general_education
     );
 
-    if (major.status === "verified_common") {
+    // 전공필수 및 전공선택
+    if (
+      major.status === "verified_common" &&
+      !hasExceptions(major)
+    ) {
       add(
         "major-required",
         "전공필수",
@@ -167,8 +241,10 @@ function getUniversitySuggestions(
       );
     }
 
+    // 전공기초
     if (
-      foundation.status === "verified_common"
+      foundation.status === "verified_common" &&
+      !hasExceptions(foundation)
     ) {
       add(
         "major-foundation",
@@ -178,8 +254,10 @@ function getUniversitySuggestions(
       );
     }
 
+    // 교양필수 및 교양선택
     if (
-      general.status === "verified_common"
+      general.status === "verified_common" &&
+      !hasExceptions(general)
     ) {
       add(
         "general-required",
@@ -196,6 +274,7 @@ function getUniversitySuggestions(
       );
     }
 
+    // 채플
     const nonCredit = asObject(
       data.non_credit_requirements
     );
@@ -205,7 +284,8 @@ function getUniversitySuggestions(
     );
 
     if (
-      chapel.status === "verified_common"
+      chapel.status === "verified_common" &&
+      !hasExceptions(chapel)
     ) {
       add(
         "requiredChapelSemesters",
@@ -216,41 +296,7 @@ function getUniversitySuggestions(
     }
   }
 
-  // 동일 항목 중복 제거 및 상충 데이터 처리
-  const grouped = new Map<
-    string,
-    SmartRequirementItem[]
-  >();
-
-  for (const item of items) {
-    const existing =
-      grouped.get(item.key) ?? [];
-
-    grouped.set(item.key, [
-      ...existing,
-      item,
-    ]);
-  }
-
-  return Array.from(grouped.values()).map(
-    (group) => {
-      const values = new Set(
-        group.map((item) => item.value)
-      );
-
-      if (values.size > 1) {
-        return {
-          ...group[0],
-          value: null,
-          status: "unknown" as const,
-          note:
-            "조사 자료 간 기준이 다릅니다. 공식 교육과정 확인이 필요합니다.",
-        };
-      }
-
-      return group[0];
-    }
-  );
+  return mergeSuggestions(items);
 }
 
 export function getSmartRequirements(
@@ -266,11 +312,12 @@ export function getSmartRequirements(
     return [];
   }
 
-  // 한남대학교 경영정보학과 기존 데이터 유지
+  // 한남대학교 경영정보학과
+  // 2025학번 단일전공 기준
   if (
-    profile.university.trim() ===
+    normalize(profile.university) ===
       "한남대학교" &&
-    profile.department.trim() ===
+    normalize(profile.department) ===
       "경영정보학과" &&
     profile.admissionYear === 2025 &&
     profile.admissionType !== "transfer" &&
@@ -282,38 +329,48 @@ export function getSmartRequirements(
         label: "총 졸업학점",
         value: 126,
         status: "partial",
-        note: "2025학년도 교육과정 조사 자료",
+        note:
+          "기존 2025학년도 조사 기준입니다. 공식 교육과정 확인 후 적용해 주세요.",
       },
       {
         key: "major-foundation",
         label: "전공기초",
         value: 6,
         status: "partial",
+        note:
+          "기존 조사 기준이며 공식 최소 이수학점 확인이 필요합니다.",
       },
       {
         key: "major-required",
         label: "전공필수",
-        value: 15,
-        status: "partial",
-        note: "편성학점과 최소 이수학점 확인 필요",
+        value: null,
+        status: "unknown",
+        note:
+          "기존 조사값은 15학점이나 편성학점과 최소 이수학점의 구분이 필요합니다.",
       },
       {
         key: "major-elective",
         label: "전공선택",
         value: null,
         status: "unknown",
+        note:
+          "최소 이수학점 확인 필요",
       },
       {
         key: "general-required",
         label: "교양필수",
-        value: 13,
-        status: "partial",
+        value: null,
+        status: "unknown",
+        note:
+          "기존 조사값은 13학점이나 추가 조사 결과와 충돌하여 확인이 필요합니다.",
       },
       {
         key: "general",
         label: "교양선택",
-        value: 17,
-        status: "partial",
+        value: null,
+        status: "unknown",
+        note:
+          "기존 조사값은 17학점이나 추가 조사 결과와 충돌하여 확인이 필요합니다.",
       },
       {
         key: "minGpa",
@@ -326,6 +383,8 @@ export function getSmartRequirements(
         label: "채플 이수 학기",
         value: null,
         status: "unknown",
+        note:
+          "조사 자료 간 차이가 있어 공식 기준 확인이 필요합니다.",
       },
     ];
   }
