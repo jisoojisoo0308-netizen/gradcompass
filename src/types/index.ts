@@ -181,18 +181,21 @@ export type MajorType =
 
 export interface UserProfile {
   university: string;
+  campus?: string;
+  college?: string;
   department: string;
   admissionYear: number;
   currentGrade: number;
   academicStatus: AcademicStatus;
   majorType: MajorType;
   additionalMajor?: string;
+
   admissionType?: "freshman" | "transfer";
-previousDepartment?: string;
-recognizedCredits?: number;
-recognizedMajorCredits?: number;
-recognizedGeneralCredits?: number;
-includeRecognizedCredits?: boolean;
+  previousDepartment?: string;
+  recognizedCredits?: number;
+  recognizedMajorCredits?: number;
+  recognizedGeneralCredits?: number;
+  includeRecognizedCredits?: boolean;
 }
 
 export interface FeatureSettings {

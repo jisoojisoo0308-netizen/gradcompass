@@ -137,7 +137,13 @@ export default function OnboardingPage() {
         ? profile.university
         : ""
     );
+const [campus, setCampus] = useState(
+  profile?.campus ?? ""
+);
 
+const [college, setCollege] = useState(
+  profile?.college ?? ""
+);
   const [department, setDepartment] = useState(
     profile?.department ?? ""
   );
@@ -232,11 +238,14 @@ const visibleUniversities = Array.from(
     courses.error ||
     requirement.error ||
     goal.error;
+const changeUniversity = (id: string) => {
+  if (id === universityId) return;
 
-  const changeUniversity = (id: string) => {
-    setUniversityId(id);
-    setDepartment("");
-    setError("");
+  setUniversityId(id);
+  setCampus("");
+  setCollege("");
+  setDepartment("");
+  setError("");
 
     const university = UNIVERSITIES_WITH_RESEARCH.find(
       (u) => u.id === id
@@ -408,7 +417,9 @@ recognizedCredits:
     ? Number(recognizedCredits)
     : 0,
       university: universityName,
-      department: department.trim(),
+campus: campus.trim() || undefined,
+college: college.trim() || undefined,
+department: department.trim(),
       admissionYear,
       currentGrade,
       academicStatus,
@@ -696,7 +707,48 @@ recognizedCredits:
                   />
                 </div>
               )}
+<div className="ob-field">
+  <label htmlFor="ob-campus">
+    캠퍼스 (선택)
+  </label>
 
+  <input
+    id="ob-campus"
+    value={campus}
+    placeholder="소속 캠퍼스를 입력하세요"
+    onChange={(e) => {
+      setCampus(e.target.value);
+      setCollege("");
+      setDepartment("");
+      setError("");
+    }}
+  />
+
+  <small>
+    캠퍼스별 졸업요건을 구분하기 위해 사용됩니다.
+  </small>
+</div>
+
+<div className="ob-field">
+  <label htmlFor="ob-college">
+    단과대학 (선택)
+  </label>
+
+  <input
+    id="ob-college"
+    value={college}
+    placeholder="예: 경상대학, 경영대학"
+    onChange={(e) => {
+      setCollege(e.target.value);
+      setDepartment("");
+      setError("");
+    }}
+  />
+
+  <small>
+    소속 단과대학의 공식 명칭을 입력해 주세요.
+  </small>
+</div>
               <div className="ob-field">
 
                 <label htmlFor="ob-department">
@@ -1116,7 +1168,12 @@ recognizedCredits:
 
                 <div>
                   <strong>{universityName}</strong>
-                  <p>{department}</p>
+
+{campus && <p>{campus} 캠퍼스</p>}
+
+{college && <p>{college}</p>}
+
+<p>{department}</p>
 
                   <small>
                     {admissionYear}학번 · {currentGrade}학년

@@ -51,14 +51,29 @@ export function getDepartmentRequirements(
       }
 
       // 캠퍼스와 단과대학은 정확한 매칭 전까지 제외
-      if (item.campus || item.applicableFields?.length) {
-        return false;
-      }
+      if (
+  item.campus &&
+  normalize(item.campus) !==
+    normalize(profile.campus ?? "")
+) {
+  return false;
+}
+
+if (
+  item.applicableFields?.length &&
+  !item.applicableFields.some(
+    (field) =>
+      normalize(field) ===
+      normalize(profile.college ?? "")
+  )
+) {
+  return false;
+}
 
       // 학과명이 정확히 일치하는 자료만 연결
       if (!item.applicableDepartments?.length) {
-        return false;
-      }
+  return Boolean(item.applicableFields?.length);
+}
 
       return item.applicableDepartments.some(
         (name) => normalize(name) === department
