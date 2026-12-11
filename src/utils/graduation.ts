@@ -1,4 +1,3 @@
-
 import type {
   Course,
   Requirement,
@@ -12,10 +11,12 @@ import { CHAPEL_CATEGORY_ID } from "../data/categories";
 import { sumEarnedCredits, calcGpa } from "./calc";
 import { calcCertification } from "./certification";
 import { getTransferCredits } from "./transferCredits";
+import { checkRequiredCourses } from "./requiredCourses";
 
 export interface GraduationResult {
   status: "eligible" | "ineligible" | "unknown";
   unmet: string[];
+  notices: string[];
 }
 
 // 채플 이수 학기 수 계산
@@ -50,11 +51,13 @@ export function evaluateGraduation(
   if (!requirement || requirement.totalCredits <= 0) {
     return {
       status: "unknown",
-      unmet: ["졸업 요건이 설정되지 않았습니다."],
+      unmet: [],
+      notices: ["졸업 요건이 설정되지 않았습니다."],
     };
   }
 
   const unmet: string[] = [];
+  const notices: string[] = [];
 
   // 1. 총 졸업 학점 및 편입 인정 학점
   const recognizedCredits = getTransferCredits(profile);
@@ -85,7 +88,10 @@ export function evaluateGraduation(
   }
 
   // 3. 최저 평균 평점
-  if (requirement.minGpa !== undefined) {
+  if (
+    typeof requirement.minGpa === "number" &&
+    requirement.minGpa > 0
+  ) {
     const gpa = calcGpa(courses, scale);
 
     if (gpa === null) {
@@ -97,7 +103,7 @@ export function evaluateGraduation(
     }
   }
 
-  // 4. 필수 자격증 개수
+  // 4. 필수 자격증
   const requiredCertCount =
     requirement.requiredCertCount ?? 0;
 
@@ -126,19 +132,13 @@ export function evaluateGraduation(
   }
 
   // 6. 필수 이수 과목
-  for (const name of requirement.requiredCourseNames ?? []) {
-    const completed = courses.some(
-      (course) =>
-        course.name.trim() === name.trim() &&
-        course.status === "completed" &&
-        course.grade !== undefined &&
-        course.grade !== "F" &&
-        course.grade !== "NP"
-    );
+  const requiredCourseResult = checkRequiredCourses(
+    courses,
+    requirement.requiredCourseNames ?? []
+  );
 
-    if (!completed) {
-      unmet.push(`필수 과목 미이수: ${name}`);
-    }
+  for (const name of requiredCourseResult.missing) {
+    unmet.push(`필수 과목 미이수: ${name}`);
   }
 
   // 7. 기타 졸업 조건
@@ -150,7 +150,7 @@ export function evaluateGraduation(
     }
   }
 
-  // 8. 졸업인증제 충족 여부
+  // 8. 졸업인증제
   if (certification?.requirement.enabled) {
     const result = calcCertification(certification);
 
@@ -167,32 +167,29 @@ export function evaluateGraduation(
     }
   }
 
-  // 편입 인정 학점의 세부 이수 구분 확인
-if (recognizedCredits > 0) {
-  return {
-    status: "unknown",
-    unmet: [
-      ...unmet,
+  // 9. 편입생 추가 확인
+  if (recognizedCredits > 0) {
+    notices.push(
       `편입 인정 학점 ${recognizedCredits}학점이 총 졸업학점에 반영되었습니다.`,
-      "전공·교양별 인정 범위 및 필수 과목 대체 여부는 추가 확인이 필요합니다.",
-    ],
-  };
-}
+      "전공·교양별 인정 범위 및 필수 과목 대체 여부는 추가 확인이 필요합니다."
+    );
+  }
 
-  // 설정된 요건 충족 시 공식 확인 안내
- if (unmet.length === 0) {
-  return {
-    status: "unknown",
-    unmet: [
-      "현재 등록된 졸업요건을 모두 충족했습니다.",
-      "미등록 필수 과목, 졸업인증 및 학과별 추가 요건이 있는지 확인해 주세요.",
-      "최종 졸업 가능 여부는 대학의 공식 졸업사정 결과를 기준으로 판단해야 합니다.",
-    ],
-  };
-}
+  // 10. 공식 졸업사정 안내
+  notices.push(
+    "최종 졸업 가능 여부는 대학의 공식 졸업사정 결과를 기준으로 판단해야 합니다."
+  );
+
+  const uniqueUnmet = [...new Set(unmet)];
 
   return {
-    status: "ineligible",
-    unmet,
+    status:
+      recognizedCredits > 0
+        ? "unknown"
+        : uniqueUnmet.length > 0
+        ? "ineligible"
+        : "eligible",
+    unmet: uniqueUnmet,
+    notices,
   };
 }

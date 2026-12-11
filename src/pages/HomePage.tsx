@@ -387,13 +387,7 @@ const extraConditions =
 const missingExtraConditions =
   extraConditions.filter((item) => !item.done);
 const graduationStatus =
-  graduationResult?.status === "eligible" &&
-  (
-    !requiredCourseResult.satisfied ||
-    missingExtraConditions.length > 0
-  )
-    ? "ineligible"
-    : graduationResult?.status ?? "unknown";
+  graduationResult?.status ?? "unknown";
   const graduationLabel =
     graduationStatus === "eligible"
       ? "졸업 요건 충족"
@@ -626,6 +620,27 @@ const graduationStatus =
       </p>
     ))}
   </section>
+)}
+{graduationResult?.status === "eligible" && (
+  <div
+    style={{
+      padding: "16px 20px",
+      marginBottom: "16px",
+      borderRadius: "12px",
+      background: "#f0fdf4",
+      border: "1px solid #bbf7d0",
+      color: "#166534",
+      fontSize: "14px",
+      lineHeight: 1.7,
+    }}
+  >
+    <strong>등록된 졸업요건 충족</strong>
+    <p style={{ margin: "6px 0 0" }}>
+      현재 등록된 졸업요건을 모두 충족했습니다.
+      최종 졸업 가능 여부는 대학의 공식 졸업사정
+      결과를 확인해 주세요.
+    </p>
+  </div>
 )}
     {/* 상단 배너 */}
 

@@ -183,8 +183,7 @@ const extraConditions = req?.extraConditions ?? [];
 const completedExtraConditions =
   extraConditions.filter((item) => item.done);
 
-const missingExtraConditions =
-  extraConditions.filter((item) => !item.done);
+
 const requiredCourseResult = checkRequiredCourses(
   courses.value,
   req?.requiredCourseNames ?? []
@@ -281,7 +280,7 @@ const certificationResult = calcCertification(
   const certificationRequirement =
     certification.value.requirement;
 
-  const baseGraduation = evaluateGraduation(
+  const graduation = evaluateGraduation(
   courses.value,
   effectiveRequirement,
   certificates.value,
@@ -289,17 +288,7 @@ const certificationResult = calcCertification(
   effectiveCertification,
   settings.value.profile
 );
-const graduation = {
-  ...baseGraduation,
-  status:
-    baseGraduation.status === "eligible" &&
-    (
-      !requiredCourseResult.satisfied ||
-      missingExtraConditions.length > 0
-    )
-      ? "ineligible"
-      : baseGraduation.status,
-};
+
   const completedCategories =
     req?.categories.filter(
       (category) =>
@@ -528,6 +517,24 @@ const graduation = {
           졸업 요건 수정
         </Link>
       </header>
+      {graduation.notices.length > 0 && (
+  <section className="sp-card">
+    <h3>졸업 판정 안내</h3>
+
+    {graduation.notices.map((notice, index) => (
+      <p
+        key={index}
+        style={{
+          fontSize: "14px",
+          lineHeight: 1.7,
+          margin: "8px 0",
+        }}
+      >
+        • {notice}
+      </p>
+    ))}
+  </section>
+)}
       {extraConditions.length > 0 && (
   <section
     className="sp-card"
@@ -922,8 +929,8 @@ const graduation = {
                 }`}
               >
               {graduation.status === "unknown"
-  ? "판정 불가"
-  : `${graduation.unmet.length}개 기존 요건 · 필수 과목 ${requiredCourseResult.missingCount}개 미이수 · 기타 조건 ${missingExtraConditions.length}개 미충족`}
+  ? "추가 확인 필요"
+  : `${graduation.unmet.length}개 남음`}
 </span>
             </div>
 
