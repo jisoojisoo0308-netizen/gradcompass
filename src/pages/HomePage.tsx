@@ -1,3 +1,4 @@
+import { checkRequiredCourses } from "../utils/requiredCourses";
 import { getTransferCredits } from "../utils/transferCredits";
 import { Link } from "react-router-dom";
 import { useLocalStorage } from "../hooks/useLocalStorage";
@@ -376,10 +377,23 @@ const graduationResult = effectiveRequirement
   settings.value?.profile
 )
   : null;
+const requiredCourseResult = checkRequiredCourses(
+  courses.value,
+  requirement.value?.requiredCourseNames ?? []
+);
+const extraConditions =
+  requirement.value?.extraConditions ?? [];
 
-  const graduationStatus =
-    graduationResult?.status ?? "unknown";
-
+const missingExtraConditions =
+  extraConditions.filter((item) => !item.done);
+const graduationStatus =
+  graduationResult?.status === "eligible" &&
+  (
+    !requiredCourseResult.satisfied ||
+    missingExtraConditions.length > 0
+  )
+    ? "ineligible"
+    : graduationResult?.status ?? "unknown";
   const graduationLabel =
     graduationStatus === "eligible"
       ? "졸업 요건 충족"
@@ -539,11 +553,83 @@ const graduationResult = effectiveRequirement
   ].some(Boolean);
 
   return (
-    <div className="gc-dashboard">
+  <div className="gc-dashboard">
 
-      {/* 상단 배너 */}
+    {requiredCourseResult.total > 0 && (
+      <section
+        style={{
+          padding: "24px",
+          marginBottom: "20px",
+          border: "1px solid #e5e7eb",
+          borderRadius: "16px",
+        }}
+      >
+        <h3>필수 과목 이수 현황</h3>
 
-      <section className="gc-hero">
+        <strong
+          style={{
+            fontSize: "28px",
+            color: "#6366f1",
+          }}
+        >
+          {requiredCourseResult.completedCount}
+          {" / "}
+          {requiredCourseResult.total}
+        </strong>
+
+        <p>
+          {requiredCourseResult.satisfied
+            ? "등록된 필수 과목을 모두 이수했습니다."
+            : `아직 ${requiredCourseResult.missingCount}개의 필수 과목이 남아 있습니다.`}
+        </p>
+
+        {!requiredCourseResult.satisfied && (
+          <p>
+            미이수 과목:{" "}
+            {requiredCourseResult.missing.join(", ")}
+          </p>
+        )}
+      </section>
+    )}
+{extraConditions.length > 0 && (
+  <section
+    style={{
+      padding: "24px",
+      marginBottom: "20px",
+      border: "1px solid #e5e7eb",
+      borderRadius: "16px",
+    }}
+  >
+    <h3>기타 졸업 조건</h3>
+
+    <strong
+      style={{
+        fontSize: "28px",
+        color: "#6366f1",
+      }}
+    >
+      {extraConditions.length -
+        missingExtraConditions.length}
+      {" / "}
+      {extraConditions.length}
+    </strong>
+
+    <p>
+      {missingExtraConditions.length === 0
+        ? "등록된 기타 졸업 조건을 모두 충족했습니다."
+        : `아직 ${missingExtraConditions.length}개의 졸업 조건이 남아 있습니다.`}
+    </p>
+
+    {missingExtraConditions.map((item) => (
+      <p key={item.id}>
+        ○ {item.name}
+      </p>
+    ))}
+  </section>
+)}
+    {/* 상단 배너 */}
+
+    <section className="gc-hero">
         <div className="gc-hero-content">
           <span className="gc-brand">
             YOUR ACADEMIC JOURNEY

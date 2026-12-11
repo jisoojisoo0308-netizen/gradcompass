@@ -32,6 +32,12 @@ export default function RequirementsPage() {
 
 const [newRequiredCourse, setNewRequiredCourse] =
   useState("");
+  const [extraConditions, setExtraConditions] = useState<
+  NonNullable<Requirement["extraConditions"]>
+>(saved?.extraConditions ?? []);
+
+const [newExtraCondition, setNewExtraCondition] =
+  useState("");
   const profile = settings.value.profile;
   const researchEntries = profile ? findUniversityResearch(profile.university) : [];
 
@@ -128,7 +134,9 @@ const matchedPreset = UNIVERSITY_REQUIREMENTS.find(
   requiredChapelSemesters !==
     String(saved?.requiredChapelSemesters ?? "") ||
   JSON.stringify(requiredCourseNames) !==
-    JSON.stringify(saved?.requiredCourseNames ?? []) ||
+  JSON.stringify(saved?.requiredCourseNames ?? []) ||
+JSON.stringify(extraConditions) !==
+  JSON.stringify(saved?.extraConditions ?? []) ||
   categories.some(
     (c) => categoryCredits[c.id] !== String(c.requiredCredits)
   );
@@ -353,7 +361,8 @@ const handleLoadPreset = () => {
 );
 
 setNewRequiredCourse("");
-
+setExtraConditions(saved?.extraConditions ?? []);
+setNewExtraCondition("");
 setErrors({});
 clearMessage();
   };
@@ -476,8 +485,7 @@ clearMessage();
 
     requiredCourseNames: requiredCourseNames,
 
-      extraConditions:
-        saved?.extraConditions ?? [],
+extraConditions: extraConditions,
     };
 
     const ok = requirement.update(next);
@@ -829,6 +837,217 @@ clearMessage();
 >
   삭제
 </button>
+    </div>
+  ))}
+</section>
+<section
+  className="rp-card"
+  style={{
+    padding: "24px",
+    marginBottom: "20px",
+  }}
+>
+  <div className="rp-section-heading">
+    <div>
+      <span className="rp-eyebrow">
+        ADDITIONAL REQUIREMENTS
+      </span>
+
+      <h3>기타 졸업 조건</h3>
+
+      <p>
+        졸업논문, 졸업시험, 봉사활동 등
+        추가 졸업 조건을 관리하세요.
+      </p>
+    </div>
+  </div>
+
+  <div
+    style={{
+      display: "flex",
+      gap: "10px",
+      flexWrap: "wrap",
+      margin: "16px 0",
+    }}
+  >
+    <input
+      type="text"
+      value={newExtraCondition}
+      placeholder="예: 졸업논문 제출"
+      onChange={(e) =>
+        setNewExtraCondition(e.target.value)
+      }
+      style={{
+        flex: 1,
+        minWidth: "180px",
+        padding: "12px",
+        border: "1px solid #d1d5db",
+        borderRadius: "10px",
+      }}
+    />
+
+    <button
+      type="button"
+      className="rp-primary"
+      disabled={!newExtraCondition.trim()}
+      onClick={() => {
+        const name = newExtraCondition.trim();
+
+        if (!name) return;
+
+        if (
+          extraConditions.some(
+            (item) => item.name === name
+          )
+        ) {
+          window.alert("이미 등록된 조건입니다.");
+          return;
+        }
+
+        setExtraConditions((prev) => [
+          ...prev,
+          {
+            id: crypto.randomUUID(),
+            name,
+            done: false,
+          },
+        ]);
+
+        setNewExtraCondition("");
+        clearMessage();
+      }}
+    >
+      + 조건 추가
+    </button>
+  </div>
+
+  {extraConditions.length === 0 && (
+    <p style={{ color: "#64748b" }}>
+      등록된 기타 졸업 조건이 없습니다.
+    </p>
+  )}
+
+  {extraConditions.length > 0 && (
+    <p style={{ marginBottom: "16px" }}>
+      완료{" "}
+      {extraConditions.filter((item) => item.done).length}
+      {" / "}
+      {extraConditions.length}개
+    </p>
+  )}
+
+  {extraConditions.map((condition) => (
+    <div
+      key={condition.id}
+      style={{
+        display: "flex",
+        alignItems: "center",
+        flexWrap: "wrap",
+        gap: "12px",
+        padding: "14px",
+        marginBottom: "10px",
+        border: "1px solid #e2e8f0",
+        borderRadius: "10px",
+      }}
+    >
+      <input
+        type="checkbox"
+        checked={condition.done}
+        aria-label={`${condition.name} 완료 여부`}
+        onChange={(e) => {
+          const done = e.target.checked;
+
+          setExtraConditions((prev) =>
+            prev.map((item) =>
+              item.id === condition.id
+                ? { ...item, done }
+                : item
+            )
+          );
+
+          clearMessage();
+        }}
+      />
+
+      <span
+        style={{
+          flex: 1,
+          textDecoration: condition.done
+            ? "line-through"
+            : "none",
+        }}
+      >
+        {condition.name}
+      </span>
+
+      <span
+        style={{
+          color: condition.done
+            ? "#16a34a"
+            : "#d97706",
+          fontSize: "13px",
+        }}
+      >
+        {condition.done ? "충족" : "미충족"}
+      </span>
+
+      <button
+        type="button"
+        className="rp-secondary"
+        onClick={() => {
+          const name = window.prompt(
+            "졸업 조건을 수정하세요.",
+            condition.name
+          );
+
+          if (!name?.trim()) return;
+
+          if (
+            extraConditions.some(
+              (item) =>
+                item.id !== condition.id &&
+                item.name === name.trim()
+            )
+          ) {
+            window.alert("이미 등록된 조건입니다.");
+            return;
+          }
+
+          setExtraConditions((prev) =>
+            prev.map((item) =>
+              item.id === condition.id
+                ? { ...item, name: name.trim() }
+                : item
+            )
+          );
+
+          clearMessage();
+        }}
+      >
+        수정
+      </button>
+
+      <button
+        type="button"
+        className="rp-secondary"
+        onClick={() => {
+          if (
+            !window.confirm(
+              `${condition.name} 조건을 삭제하시겠습니까?`
+            )
+          ) return;
+
+          setExtraConditions((prev) =>
+            prev.filter(
+              (item) => item.id !== condition.id
+            )
+          );
+
+          clearMessage();
+        }}
+      >
+        삭제
+      </button>
     </div>
   ))}
 </section>

@@ -1,3 +1,4 @@
+import { checkRequiredCourses } from "../utils/requiredCourses";
 import GraduationActions from "../components/GraduationActions";
 import PremiumGate from "../components/PremiumGate";
 import AcademicStrategy from "../components/AcademicStrategy";import {
@@ -176,7 +177,18 @@ export default function StatusPage() {
   const scale = settings.value.gradeScale;
   const maxGpa = GRADE_MAX[scale];
   const gpa = calcGpa(courses.value, scale);
-  const req = requirement.value;
+ const req = requirement.value;
+const extraConditions = req?.extraConditions ?? [];
+
+const completedExtraConditions =
+  extraConditions.filter((item) => item.done);
+
+const missingExtraConditions =
+  extraConditions.filter((item) => !item.done);
+const requiredCourseResult = checkRequiredCourses(
+  courses.value,
+  req?.requiredCourseNames ?? []
+);
   const transferProfile = settings.value.profile;
 
 const isTransferStudent =
@@ -269,7 +281,7 @@ const certificationResult = calcCertification(
   const certificationRequirement =
     certification.value.requirement;
 
-  const graduation = evaluateGraduation(
+  const baseGraduation = evaluateGraduation(
   courses.value,
   effectiveRequirement,
   certificates.value,
@@ -277,7 +289,17 @@ const certificationResult = calcCertification(
   effectiveCertification,
   settings.value.profile
 );
-
+const graduation = {
+  ...baseGraduation,
+  status:
+    baseGraduation.status === "eligible" &&
+    (
+      !requiredCourseResult.satisfied ||
+      missingExtraConditions.length > 0
+    )
+      ? "ineligible"
+      : baseGraduation.status,
+};
   const completedCategories =
     req?.categories.filter(
       (category) =>
@@ -506,6 +528,135 @@ const certificationResult = calcCertification(
           졸업 요건 수정
         </Link>
       </header>
+      {extraConditions.length > 0 && (
+  <section
+    className="sp-card"
+    style={{
+      padding: "24px",
+      marginBottom: "20px",
+      border: "1px solid #e5e7eb",
+      borderRadius: "16px",
+    }}
+  >
+    <h3>기타 졸업 조건 현황</h3>
+
+    <p>
+      {completedExtraConditions.length}
+      {" / "}
+      {extraConditions.length}개 충족
+    </p>
+
+    <div
+      style={{
+        height: "10px",
+        background: "#e5e7eb",
+        borderRadius: "10px",
+        overflow: "hidden",
+        margin: "16px 0",
+      }}
+    >
+      <div
+        style={{
+          height: "100%",
+          width: `${
+            completedExtraConditions.length /
+            extraConditions.length * 100
+          }%`,
+          background: "#6366f1",
+        }}
+      />
+    </div>
+
+    {extraConditions.map((condition) => (
+      <div
+        key={condition.id}
+        style={{
+          padding: "12px 0",
+          color: condition.done
+            ? "#16a34a"
+            : "#dc2626",
+        }}
+      >
+        {condition.done ? "✓" : "○"}{" "}
+        {condition.name}
+        {" — "}
+        {condition.done ? "충족" : "미충족"}
+      </div>
+    ))}
+
+    <Link
+      to="/requirements"
+      className="sp-link"
+    >
+      졸업 조건 관리 →
+    </Link>
+  </section>
+)}
+      {requiredCourseResult.total > 0 && (
+  <section
+    className="sp-card"
+    style={{
+      padding: "24px",
+      marginBottom: "20px",
+      border: "1px solid #e5e7eb",
+      borderRadius: "16px",
+    }}
+  >
+    <h3>필수 이수 과목 현황</h3>
+
+    <p>
+      전체 {requiredCourseResult.total}개 중{" "}
+      {requiredCourseResult.completedCount}개 이수 완료
+    </p>
+
+    <div
+      style={{
+        height: "10px",
+        background: "#e5e7eb",
+        borderRadius: "10px",
+        overflow: "hidden",
+        margin: "16px 0",
+      }}
+    >
+      <div
+        style={{
+          width: `${requiredCourseResult.progress}%`,
+          height: "100%",
+          background: "#6366f1",
+          borderRadius: "10px",
+        }}
+      />
+    </div>
+
+    <strong>
+      이수율 {requiredCourseResult.progress}%
+    </strong>
+
+    {requiredCourseResult.completed.map((name) => (
+      <div
+        key={name}
+        style={{
+          padding: "12px 0",
+          color: "#16a34a",
+        }}
+      >
+        ✓ {name} — 이수 완료
+      </div>
+    ))}
+
+    {requiredCourseResult.missing.map((name) => (
+      <div
+        key={name}
+        style={{
+          padding: "12px 0",
+          color: "#dc2626",
+        }}
+      >
+        ○ {name} — 미이수
+      </div>
+    ))}
+  </section>
+)}
 <GraduationActions unmet={graduation.unmet} />
       {/* 졸업 가능 여부 */}
 
@@ -538,7 +689,7 @@ const certificationResult = calcCertification(
             {graduation.status === "eligible"
               ? "현재 입력된 데이터를 기준으로 모든 졸업 조건을 충족했습니다."
               : graduation.status === "ineligible"
-              ? `현재 ${graduation.unmet.length}개의 미충족 요건이 있습니다. 아래에서 상세 현황을 확인하세요.`
+              ? `아직 충족하지 못한 졸업 요건이 있습니다. 필수 과목 및 아래 상세 현황을 확인하세요.`
               : "대학과 학과에 맞는 졸업 기준을 입력하면 자동으로 분석됩니다."}
           </p>
 
@@ -770,10 +921,10 @@ const certificationResult = calcCertification(
                     : "neutral"
                 }`}
               >
-                {graduation.status === "unknown"
-                  ? "판정 불가"
-                  : `${graduation.unmet.length}개 남음`}
-              </span>
+              {graduation.status === "unknown"
+  ? "판정 불가"
+  : `${graduation.unmet.length}개 기존 요건 · 필수 과목 ${requiredCourseResult.missingCount}개 미이수 · 기타 조건 ${missingExtraConditions.length}개 미충족`}
+</span>
             </div>
 
             {graduation.status === "eligible" ? (
