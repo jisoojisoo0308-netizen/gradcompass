@@ -10,16 +10,25 @@ export interface CatalogCourse {
 }
 
 const normalize = (value: string) =>
-  value.replace(/\s+/g, "").toLowerCase();
+  value.trim().replace(/\s+/g, "").toLowerCase();
 
 export function searchCatalogCourses(
   university: string,
   department: string,
-  query: string
+  query: string,
+  admissionYear?: number
 ): CatalogCourse[] {
   if (
-    normalize(university) !== "한남대학교" ||
-    normalize(department) !== "경영정보학과"
+    normalize(university) !==
+      normalize(hannamMisCourses.university) ||
+    normalize(department) !==
+      normalize(hannamMisCourses.department)
+  ) {
+    return [];
+  }
+
+  if (
+    admissionYear !== hannamMisCourses.curriculumYear
   ) {
     return [];
   }

@@ -290,16 +290,17 @@ const categories = getCourseCategories(
           </div>
 
           <CourseForm
-          university={settings.value.profile?.university ?? ""}
-department={settings.value.profile?.department ?? ""}
-            key={editingCourse?.id ?? "add"}
-            scale={scale}
-            categories={categories}
-            existing={courses.value}
-            initial={editingCourse}
-            onSubmit={editingCourse ? handleEdit : handleAdd}
-            onCancel={closeForm}
-          />
+  university={settings.value.profile?.university ?? ""}
+  department={settings.value.profile?.department ?? ""}
+  admissionYear={settings.value.profile?.admissionYear}
+  key={editingCourse?.id ?? "add"}
+  scale={scale}
+  categories={categories}
+  existing={courses.value}
+  initial={editingCourse}
+  onSubmit={editingCourse ? handleEdit : handleAdd}
+  onCancel={closeForm}
+/>
         </section>
       )}
 

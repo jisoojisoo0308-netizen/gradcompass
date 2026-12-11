@@ -7,12 +7,14 @@ import {
 interface Props {
   university: string;
   department: string;
+  admissionYear?: number;
   onSelect: (course: CatalogCourse) => void;
 }
 
 export default function CourseCatalogSearch({
   university,
   department,
+  admissionYear,
   onSelect,
 }: Props) {
   const [query, setQuery] = useState("");
@@ -20,12 +22,14 @@ export default function CourseCatalogSearch({
   const results = searchCatalogCourses(
     university,
     department,
-    query
+    query,
+    admissionYear
   );
 
   if (
-    university !== "한남대학교" ||
-    department !== "경영정보학과"
+    university.replace(/\s+/g, "") !== "한남대학교" ||
+    department.replace(/\s+/g, "") !== "경영정보학과" ||
+    admissionYear !== 2026
   ) {
     return null;
   }
@@ -33,10 +37,12 @@ export default function CourseCatalogSearch({
   return (
     <section className="catalog-search">
       <div className="catalog-title">
-        교육과정 과목 검색
+        2026학년도 교육과정 과목 검색
       </div>
 
       <p className="catalog-description">
+        한남대학교 경영정보학과 2026학번 전용
+        과목 검색입니다.
         과목명이나 과목코드를 검색하면 학점과
         이수 구분을 불러올 수 있습니다.
       </p>
@@ -50,7 +56,8 @@ export default function CourseCatalogSearch({
 
       {query.trim() && results.length === 0 && (
         <p className="catalog-description">
-          검색 결과가 없습니다. 직접 등록해 주세요.
+          등록된 교육과정 자료에서 검색 결과를
+          찾지 못했습니다. 직접 등록해 주세요.
         </p>
       )}
 
@@ -69,6 +76,7 @@ export default function CourseCatalogSearch({
               <strong>{course.name}</strong>
               <span>
                 {course.code} · {course.credits}학점
+                · {course.year}학년 {course.term}
               </span>
             </button>
           ))}
@@ -77,7 +85,9 @@ export default function CourseCatalogSearch({
 
       <small className="catalog-description">
         2026학년도 일부 조사 자료입니다.
-        실제 이수 구분을 확인한 후 등록해 주세요.
+        전체 교육과정이 포함된 것은 아니며,
+        실제 학점과 이수 구분을 확인한 후
+        등록해 주세요.
       </small>
     </section>
   );

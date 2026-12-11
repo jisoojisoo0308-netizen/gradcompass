@@ -8,7 +8,8 @@ import type { CourseInput, CourseErrors } from "../utils/validate";
 
 interface Props {
   university?: string;
-department?: string;
+  department?: string;
+  admissionYear?: number;
   scale: GradeScale;
   categories: Category[];
   existing: Course[];
@@ -45,7 +46,8 @@ function toInput(initial?: Course): CourseInput {
 
 export default function CourseForm({
   university = "",
-department = "",
+  department = "",
+  admissionYear,
   scale,
   categories,
   existing,
@@ -164,9 +166,10 @@ department = "",
       onSubmit={handleSubmit}
       noValidate
     >
-      <CourseCatalogSearch
+  <CourseCatalogSearch
   university={university}
   department={department}
+  admissionYear={admissionYear}
   onSelect={(course) => {
     setInput((prev) => ({
       ...prev,
