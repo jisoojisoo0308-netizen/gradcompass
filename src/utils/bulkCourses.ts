@@ -2,20 +2,34 @@ import type {
   Course,
   Category,
   GradeScale,
+  UserProfile,
 } from "../types";
 import { GRADE_OPTIONS } from "../data/grades";
 import { TERMS } from "../data/categories";
+import { searchCatalogCourses } from "../data/courseCatalog";
 import { validateCourse } from "./validate";
 import type { CourseInput } from "./validate";
+
+interface BulkOptions {
+  year?: string;
+  term?: string;
+  profile?: UserProfile;
+  defaultCategory?: string;
+}
+
+const normalize = (value: string) =>
+  value.trim().replace(/\s+/g, "").toLowerCase();
 
 export function parseBulkCourses(
   text: string,
   categories: Category[],
   scale: GradeScale,
-  existing: Course[]
+  existing: Course[],
+  options: BulkOptions = {}
 ) {
   const courses: Course[] = [];
   const errors: string[] = [];
+  const suggestions: string[] = [];
 
   const lines = text.trim().split(/\r?\n/);
 
@@ -26,37 +40,84 @@ export function parseBulkCourses(
       .split(line.includes("\t") ? "\t" : ",")
       .map((value) => value.trim());
 
-    if (columns[0] === "과목명") return;
+    if (
+      ["과목명", "교과목명"].includes(columns[0])
+    ) return;
 
-    if (columns.length !== 6) {
+    let name = "";
+    let credits = "";
+    let categoryName = "";
+    let year = options.year ?? "";
+    let term = options.term ?? "";
+    let rawGrade = "";
+
+    if (columns.length === 6) {
+      [
+        name,
+        credits,
+        categoryName,
+        year,
+        term,
+        rawGrade,
+      ] = columns;
+    } else if (columns.length === 4) {
+      [name, credits, categoryName, rawGrade] =
+        columns;
+    } else if (columns.length === 3) {
+      [name, credits, rawGrade] = columns;
+    } else {
       errors.push(
-        `${index + 1}행: 항목 6개가 필요합니다.`
+        `${index + 1}행: 항목을 3개, 4개 또는 6개로 입력해 주세요.`
       );
       return;
     }
-
-    const [
-      name,
-      credits,
-      categoryName,
-      year,
-      term,
-      rawGrade,
-    ] = columns;
 
     const grade = rawGrade
       .toUpperCase()
       .replace(/^([ABCD])0?$/, "$10");
 
-    const category = categories.find(
+    let category = categories.find(
       (item) =>
-        item.name === categoryName ||
+        normalize(item.name) === normalize(categoryName) ||
         item.id === categoryName
     );
 
+    if (!category && !categoryName && options.profile) {
+      const profile = options.profile;
+
+      const matched = searchCatalogCourses(
+        profile.university,
+        profile.department,
+        name,
+        profile.admissionYear
+      ).filter(
+        (course) =>
+          normalize(course.name) === normalize(name)
+      );
+
+      if (matched.length === 1) {
+        category = categories.find(
+          (item) =>
+            item.id === matched[0].categoryId
+        );
+
+        if (category) {
+          suggestions.push(
+            `${name}: ${category.name} 추천`
+          );
+        }
+      }
+    }
+
+    if (!category && !categoryName && options.defaultCategory) {
+      category = categories.find(
+        (item) => item.id === options.defaultCategory
+      );
+    }
+
     if (!category) {
       errors.push(
-        `${index + 1}행: 이수 구분을 확인해 주세요.`
+        `${index + 1}행 (${name}): 이수 구분을 입력하거나 확인해 주세요.`
       );
       return;
     }
@@ -68,8 +129,8 @@ export function parseBulkCourses(
       return;
     }
 
-    const inProgress = grade === "수강중" ||
-      grade === "수강 중";
+    const inProgress =
+      grade === "수강중" || grade === "수강 중";
 
     const allowedGrades =
       category.id === "chapel"
@@ -113,7 +174,7 @@ export function parseBulkCourses(
 
     if (validation.duplicateWarning) {
       errors.push(
-        `${index + 1}행: 중복 과목입니다.`
+        `${index + 1}행 (${name}): 중복 과목입니다.`
       );
       return;
     }
@@ -133,5 +194,5 @@ export function parseBulkCourses(
     });
   });
 
-  return { courses, errors };
+  return { courses, errors, suggestions };
 }

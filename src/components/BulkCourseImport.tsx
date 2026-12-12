@@ -3,8 +3,12 @@ import type {
   Course,
   Category,
   GradeScale,
+  Settings,
 } from "../types";
 import { parseBulkCourses } from "../utils/bulkCourses";
+import { useLocalStorage } from "../hooks/useLocalStorage";
+import { STORAGE_KEYS } from "../data/storageKeys";
+import { TERMS } from "../data/categories";
 
 interface Props {
   categories: Category[];
@@ -13,61 +17,100 @@ interface Props {
   onImport: (courses: Course[]) => boolean;
 }
 
+const DEFAULT_SETTINGS: Settings = {
+  schemaVersion: 1,
+  gradeScale: 4.5,
+  onboardingDone: false,
+};
+
 export default function BulkCourseImport({
   categories,
   scale,
   existing,
   onImport,
 }: Props) {
+  const settings = useLocalStorage<Settings>(
+    STORAGE_KEYS.settings,
+    DEFAULT_SETTINGS
+  );
+
+  const profile = settings.value.profile;
+
   const [open, setOpen] = useState(false);
   const [text, setText] = useState("");
   const [preview, setPreview] = useState<Course[]>([]);
   const [errors, setErrors] = useState<string[]>([]);
+  const [suggestions, setSuggestions] = useState<string[]>([]);
   const [message, setMessage] = useState("");
 
-  const example =
-    "과목명,학점,이수구분,학년도,학기,성적\n" +
-    "경영학원론,3,전공기초,2026,1학기,A+\n" +
-    "데이터베이스,3,전공필수,2026,2학기,A0";
+  const [year, setYear] = useState(
+    String(new Date().getFullYear())
+  );
 
-  const handlePreview = () => {
-    const result = parseBulkCourses(
+  const [term, setTerm] = useState(
+    new Date().getMonth() >= 8 ? "2학기" : "1학기"
+  );
+
+  const [defaultCategory, setDefaultCategory] =
+    useState("");
+
+  const example =
+    "과목명,학점,이수구분,성적\n" +
+    `예시과목1,3,${categories[0]?.name ?? ""},A+\n` +
+    `예시과목2,3,${categories[0]?.name ?? ""},B+`;
+
+  const clearPreview = () => {
+    setPreview([]);
+    setErrors([]);
+    setSuggestions([]);
+    setMessage("");
+  };
+
+  const parse = () =>
+    parseBulkCourses(
       text,
       categories,
       scale,
-      existing
+      existing,
+      {
+        year,
+        term,
+        profile,
+        defaultCategory,
+      }
     );
+
+  const handlePreview = () => {
+    const result = parse();
 
     setPreview(result.courses);
     setErrors(result.errors);
+    setSuggestions(result.suggestions);
     setMessage("");
   };
 
   const handleImport = () => {
-    const result = parseBulkCourses(
-      text,
-      categories,
-      scale,
-      existing
-    );
+    const result = parse();
 
     setErrors(result.errors);
     setPreview(result.courses);
+    setSuggestions(result.suggestions);
 
     if (
       result.errors.length > 0 ||
       result.courses.length === 0
-    ) {
-      return;
-    }
+    ) return;
+
+    if (!window.confirm(
+      `${result.courses.length}개 과목을 등록하시겠습니까?\n학점, 성적 및 추천 이수 구분을 확인해 주세요.`
+    )) return;
 
     if (onImport(result.courses)) {
+      setText("");
+      clearPreview();
       setMessage(
         `${result.courses.length}개 과목이 등록되었습니다.`
       );
-      setText("");
-      setPreview([]);
-      setErrors([]);
     } else {
       setMessage("저장에 실패했습니다.");
     }
@@ -78,7 +121,10 @@ export default function BulkCourseImport({
       <div className="bulk-header">
         <div>
           <h3>성적표 일괄 등록</h3>
-          <p>여러 과목을 한 번에 등록하세요.</p>
+          <p>
+            과목을 하나씩 입력하지 않고
+            여러 과목을 한 번에 등록하세요.
+          </p>
         </div>
 
         <button
@@ -92,32 +138,136 @@ export default function BulkCourseImport({
 
       {open && (
         <div className="bulk-content">
+
+          <h4>공통 학년도 및 학기</h4>
+
+          <div style={{
+            display: "flex",
+            gap: "12px",
+            flexWrap: "wrap",
+            margin: "12px 0",
+          }}>
+            <label>
+              학년도
+              <input
+                type="number"
+                value={year}
+                onChange={(e) => {
+                  setYear(e.target.value);
+                  clearPreview();
+                }}
+                style={{
+                  display: "block",
+                  padding: "10px",
+                  width: "120px",
+                }}
+              />
+            </label>
+
+            <label>
+              학기
+              <select
+                value={term}
+                onChange={(e) => {
+                  setTerm(e.target.value);
+                  clearPreview();
+                }}
+                style={{
+                  display: "block",
+                  padding: "10px",
+                }}
+              >
+                {TERMS.map((item) => (
+                  <option key={item} value={item}>
+                    {item}
+                  </option>
+                ))}
+              </select>
+            </label>
+          </div>
+
+          <h4>이수 구분 설정</h4>
+
+          <select
+            value={defaultCategory}
+            onChange={(e) => {
+              setDefaultCategory(e.target.value);
+              clearPreview();
+            }}
+            style={{
+              padding: "10px",
+              width: "100%",
+              marginBottom: "12px",
+            }}
+          >
+            <option value="">
+              자동 추천 또는 직접 입력
+            </option>
+
+            {categories.map((category) => (
+              <option
+                key={category.id}
+                value={category.id}
+              >
+                미분류 과목: {category.name}
+              </option>
+            ))}
+          </select>
+
           <p>
-            엑셀에서 6개 열을 복사하거나
-            아래 형식으로 입력해 주세요.
+            등록된 교육과정에서 과목명이 일치하면
+            이수 구분을 추천합니다.
+            추천되지 않은 과목은 직접 확인해 주세요.
           </p>
 
+          <h4>성적표 붙여넣기</h4>
+
           <div className="bulk-format">
-            과목명 · 학점 · 이수구분 · 학년도 · 학기 · 성적
+            <p>간편 입력: 과목명, 학점, 성적</p>
+            <p>기본 입력: 과목명, 학점, 이수구분, 성적</p>
+            <p>
+              상세 입력: 과목명, 학점, 이수구분,
+              학년도, 학기, 성적
+            </p>
           </div>
+
+          <p>
+            엑셀에서 복사한 내용을 붙여넣거나
+            쉼표로 구분해 입력하세요.
+          </p>
 
           <p>
             이수 구분:{" "}
             {categories.map((c) => c.name).join(", ")}
           </p>
 
-          <button
-            type="button"
-            className="cp-secondary"
-            onClick={() => {
-              setText(example);
-              setPreview([]);
-              setErrors([]);
-              setMessage("");
-            }}
-          >
-            예시 불러오기
-          </button>
+          <div style={{
+            display: "flex",
+            gap: "8px",
+            marginBottom: "12px",
+          }}>
+            <button
+              type="button"
+              className="cp-secondary"
+              onClick={() => {
+                setText(example);
+                clearPreview();
+              }}
+            >
+              예시 불러오기
+            </button>
+
+            <button
+              type="button"
+              className="cp-secondary"
+              onClick={() => {
+                setText("");
+                clearPreview();
+              }}
+            >
+              초기화
+            </button>
+          </div>
 
           <textarea
             rows={8}
@@ -125,9 +275,7 @@ export default function BulkCourseImport({
             placeholder={example}
             onChange={(e) => {
               setText(e.target.value);
-              setPreview([]);
-              setErrors([]);
-              setMessage("");
+              clearPreview();
             }}
           />
 
@@ -140,8 +288,33 @@ export default function BulkCourseImport({
             등록 내용 확인
           </button>
 
+          {suggestions.length > 0 && (
+            <div style={{
+              padding: "14px",
+              background: "#eff6ff",
+              color: "#1d4ed8",
+              borderRadius: "10px",
+              margin: "12px 0",
+            }}>
+              <strong>이수 구분 자동 추천</strong>
+
+              {suggestions.map((item, index) => (
+                <p key={index}>{item}</p>
+              ))}
+
+              <small>
+                부분 확인된 교육과정 자료를 기반으로
+                추천하므로 실제 성적표와 비교해 주세요.
+              </small>
+            </div>
+          )}
+
           {errors.length > 0 && (
             <div className="bulk-errors">
+              <strong>
+                확인이 필요한 항목 {errors.length}개
+              </strong>
+
               {errors.map((error, index) => (
                 <p key={index}>{error}</p>
               ))}
@@ -154,13 +327,36 @@ export default function BulkCourseImport({
                 등록 예정 {preview.length}개 과목
               </strong>
 
+              <p>
+                총 {preview.reduce(
+                  (sum, course) => sum + course.credits,
+                  0
+                )}학점
+              </p>
+
               {preview.map((course) => (
                 <div
                   className="bulk-preview-row"
                   key={course.id}
+                  style={{
+                    flexWrap: "wrap",
+                    gap: "8px",
+                  }}
                 >
                   <strong>{course.name}</strong>
+
+                  <span>
+                    {categories.find(
+                      (c) => c.id === course.categoryId
+                    )?.name}
+                  </span>
+
                   <span>{course.credits}학점</span>
+
+                  <span>
+                    {course.year}년 {course.term}
+                  </span>
+
                   <span>
                     {course.grade ?? "수강 중"}
                   </span>
