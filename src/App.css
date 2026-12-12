@@ -1261,3 +1261,47 @@
     display: none;
   }
 }
+/* PC 및 모바일 뒤로가기 버튼 */
+.gc-mobile-back {
+  display: inline-flex !important;
+  align-items: center;
+  justify-content: center;
+  width: 36px;
+  height: 36px;
+  flex-shrink: 0;
+  border: 1px solid #e2e8f0;
+  border-radius: 10px;
+  background: #ffffff;
+  color: #475569;
+  cursor: pointer;
+}
+
+.gc-mobile-back:hover {
+  background: #eef2ff;
+  color: #4f46e5;
+}
+/* 뒤로가기 아이콘 크기 강제 지정 */
+.gc-mobile-back {
+  display: inline-flex !important;
+  width: 40px !important;
+  height: 40px !important;
+  min-width: 40px !important;
+  flex-shrink: 0 !important;
+  padding: 8px !important;
+  align-items: center;
+  justify-content: center;
+  box-sizing: border-box;
+  color: #334155 !important;
+}
+
+.gc-mobile-back svg {
+  display: block !important;
+  width: 24px !important;
+  height: 24px !important;
+  min-width: 24px !important;
+  min-height: 24px !important;
+  flex-shrink: 0 !important;
+  stroke: #334155 !important;
+  stroke-width: 2.5 !important;
+  overflow: visible !important;
+}
