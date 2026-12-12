@@ -695,3 +695,345 @@
     transition: none;
   }
 }
+/* 졸업요건 페이지 가독성 개선 */
+
+.gc-requirements {
+  color: #1e293b;
+  line-height: 1.6;
+}
+
+.rp-header {
+  margin-bottom: 18px;
+}
+
+.rp-header h2 {
+  letter-spacing: -0.8px;
+}
+
+.rp-header p {
+  color: #475569;
+  line-height: 1.6;
+}
+
+.rp-card {
+  padding: 20px;
+  margin-bottom: 16px;
+  border-radius: 12px;
+  box-shadow: none;
+}
+
+.rp-info {
+  padding: 14px 16px;
+  margin-bottom: 16px;
+  background: #f5f5ff;
+}
+
+.rp-info p {
+  color: #475569;
+  line-height: 1.6;
+}
+
+.rp-summary {
+  gap: 12px;
+  margin-bottom: 16px;
+}
+
+.rp-metric-label {
+  margin-bottom: 10px;
+  color: #475569;
+}
+
+.rp-metric p {
+  color: #64748b;
+}
+
+.rp-section-heading {
+  margin-bottom: 18px;
+  padding-bottom: 12px;
+  border-bottom: 1px solid #e2e8f0;
+}
+
+.rp-section-heading h3 {
+  font-size: 18px;
+  font-weight: 750;
+}
+
+.rp-section-heading p {
+  color: #475569;
+  line-height: 1.6;
+}
+
+.rp-field {
+  gap: 6px;
+}
+
+.rp-field label {
+  font-size: 13px;
+  font-weight: 700;
+}
+
+.gc-requirements .rp-input-unit input {
+  background: #f8fafc;
+  border: 1px solid #cbd5e1;
+  font-size: 16px;
+  font-weight: 650;
+}
+
+.gc-requirements .rp-input-unit input:focus {
+  background: #ffffff;
+  border-color: #6366f1;
+}
+
+.rp-hint,
+.rp-preview-note {
+  color: #64748b;
+  font-size: 12px;
+  line-height: 1.6;
+}
+
+.rp-input-unit > span {
+  color: #64748b;
+}
+
+.rp-category-grid {
+  gap: 16px 12px;
+}
+
+.rp-extra-field {
+  padding: 12px;
+  background: #f8fafc;
+}
+
+.rp-total-line {
+  margin-top: 16px;
+  padding: 12px;
+}
+
+.rp-detail-row {
+  padding: 11px 0;
+}
+
+.rp-save-bar {
+  padding: 16px;
+  gap: 12px;
+}
+
+.gc-requirements details {
+  border-radius: 8px;
+  overflow-wrap: anywhere;
+}
+
+.gc-requirements summary {
+  cursor: pointer;
+  font-weight: 650;
+  color: #4338ca;
+}
+
+.gc-requirements a {
+  overflow-wrap: anywhere;
+}
+
+/* 모바일 최적화 */
+
+@media (max-width: 768px) {
+  .rp-header {
+    gap: 8px;
+    margin-bottom: 12px;
+  }
+
+  .rp-header h2 {
+    font-size: 22px;
+    margin: 4px 0;
+  }
+
+  .rp-header p {
+    font-size: 12px;
+  }
+
+  .rp-state {
+    padding: 5px 8px;
+    font-size: 11px;
+  }
+
+  .rp-info {
+    padding: 10px 12px;
+    gap: 8px;
+    margin-bottom: 10px;
+  }
+
+  .rp-info-icon {
+    font-size: 17px;
+  }
+
+  .rp-card {
+    padding: 13px;
+    margin-bottom: 10px;
+  }
+
+  .rp-summary {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 6px;
+    margin-bottom: 10px;
+  }
+
+  .rp-summary .rp-card {
+    padding: 9px 7px;
+  }
+
+  .rp-metric-label {
+    flex-wrap: wrap;
+    gap: 4px;
+    font-size: 11px;
+    margin-bottom: 6px;
+  }
+
+  .rp-metric-label .rp-icon {
+    width: 25px;
+    height: 25px;
+    font-size: 14px;
+  }
+
+  .rp-number {
+    font-size: 23px;
+    margin-bottom: 4px;
+  }
+
+  .rp-number small {
+    font-size: 10px;
+    margin-left: 2px;
+  }
+
+  .rp-metric p {
+    font-size: 10px;
+    line-height: 1.5;
+  }
+
+  .rp-main-grid {
+    gap: 10px;
+  }
+
+  .rp-section-heading {
+    gap: 8px;
+    margin-bottom: 12px;
+    padding-bottom: 9px;
+  }
+
+  .rp-section-heading h3 {
+    font-size: 15px;
+    margin-bottom: 4px;
+  }
+
+  .rp-section-heading p {
+    font-size: 12px;
+  }
+
+  .rp-step {
+    width: 28px;
+    height: 28px;
+    border-radius: 7px;
+    font-size: 11px;
+  }
+
+  .rp-category-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 12px 9px;
+  }
+
+  .rp-field label {
+    font-size: 12px;
+  }
+
+  .gc-requirements .rp-input-unit input {
+    min-height: 44px;
+    padding: 9px 36px 9px 10px;
+    font-size: 16px;
+  }
+
+  .rp-input-unit > span {
+    right: 8px;
+    font-size: 11px;
+  }
+
+  .rp-hint {
+    font-size: 11px;
+  }
+
+  .rp-extra-grid {
+    gap: 8px;
+  }
+
+  .rp-extra-field {
+    padding: 10px;
+    gap: 8px;
+  }
+
+  .rp-ring-container {
+    padding: 8px 0 14px;
+  }
+
+  .rp-ring {
+    width: 112px;
+    height: 112px;
+    padding: 9px;
+  }
+
+  .rp-ring-inner strong {
+    font-size: 25px;
+  }
+
+  .rp-ring-container p {
+    margin-top: 8px;
+    font-size: 12px;
+  }
+
+  .rp-allocation {
+    gap: 10px;
+    padding-top: 12px;
+  }
+
+  .rp-between {
+    margin-bottom: 5px;
+  }
+
+  .rp-track {
+    height: 5px;
+  }
+
+  .rp-difference {
+    padding: 10px;
+    margin-top: 12px;
+  }
+
+  .rp-detail-row {
+    padding: 8px 0;
+    font-size: 12px;
+  }
+
+  .rp-alert {
+    padding: 10px;
+    margin-bottom: 10px;
+    line-height: 1.5;
+  }
+
+  .rp-save-bar {
+    padding: 12px;
+    gap: 10px;
+  }
+
+  .rp-save-actions {
+    gap: 7px;
+  }
+
+  .gc-requirements .rp-primary,
+  .gc-requirements .rp-secondary {
+    min-height: 44px;
+    padding: 9px 12px;
+    font-size: 12px;
+  }
+}
+
+@media (max-width: 340px) {
+  .rp-summary {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}

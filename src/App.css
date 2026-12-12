@@ -931,3 +931,203 @@
     margin-left: auto;
   }
 }
+/* 모바일 화면 공간 최적화 */
+
+@media (max-width: 768px) {
+  .app-main {
+    padding: 12px 10px 24px;
+  }
+
+  .app-topbar {
+    min-height: 54px;
+    padding: 8px 12px;
+    gap: 8px;
+  }
+
+  .app-topbar-left {
+    gap: 8px;
+  }
+
+  .app-main section {
+    scroll-margin-top: 70px;
+  }
+
+  .app-profile-card {
+    margin: 6px 12px 12px;
+    padding: 10px;
+  }
+
+  .app-nav-link {
+    min-height: 44px;
+    box-sizing: border-box;
+  }
+
+  .catalog-search,
+  .bulk-import,
+  .smart-req,
+  .graduation-actions {
+    padding: 14px;
+    margin: 12px 0;
+    border-radius: 12px;
+  }
+
+  .catalog-title {
+    font-size: 14px;
+    margin-bottom: 5px;
+  }
+
+  .catalog-description {
+    font-size: 12px;
+    line-height: 1.5;
+    margin: 5px 0;
+  }
+
+  .catalog-results {
+    max-height: 220px;
+    gap: 5px;
+    margin-top: 8px;
+  }
+
+  .catalog-result {
+    padding: 9px 10px;
+    gap: 4px;
+  }
+
+  .bulk-header {
+    flex-wrap: nowrap;
+    gap: 8px;
+  }
+
+  .bulk-header h3 {
+    font-size: 15px;
+    margin-bottom: 4px;
+  }
+
+  .bulk-header p,
+  .bulk-content p {
+    font-size: 12px;
+    line-height: 1.5;
+  }
+
+  .bulk-header button {
+    flex-shrink: 0;
+  }
+
+  .bulk-content {
+    gap: 10px;
+    margin-top: 14px;
+  }
+
+  .bulk-content h4 {
+    font-size: 14px;
+    margin: 4px 0;
+  }
+
+  .bulk-format {
+    padding: 10px;
+    font-size: 12px;
+    line-height: 1.5;
+  }
+
+  .bulk-content textarea {
+    padding: 10px;
+    min-height: 100px;
+    height: 120px;
+    font-size: 16px;
+    line-height: 1.5;
+  }
+
+  .bulk-preview {
+    gap: 8px;
+    padding: 10px;
+  }
+
+  .bulk-preview-row {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    padding: 10px;
+    gap: 5px;
+    font-size: 12px;
+  }
+
+  .bulk-preview-row > strong {
+    grid-column: 1 / -1;
+    overflow-wrap: anywhere;
+  }
+
+  .smart-req h3,
+  .graduation-actions h3 {
+    font-size: 16px;
+    margin: 6px 0;
+  }
+
+  .smart-req p,
+  .ga-description {
+    font-size: 12px;
+    line-height: 1.5;
+  }
+
+  .smart-req-notice {
+    padding: 10px;
+    margin: 10px 0;
+    line-height: 1.5;
+  }
+
+  .smart-req-summary {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px;
+    margin: 12px 0;
+  }
+
+  .smart-req-summary > div {
+    padding: 12px;
+    gap: 4px;
+  }
+
+  .smart-req-summary strong {
+    font-size: 21px;
+  }
+
+  .smart-req-list {
+    gap: 6px;
+  }
+
+  .smart-req-row {
+    padding: 10px;
+    gap: 8px;
+  }
+
+  .smart-req-missing {
+    padding: 10px;
+    margin: 10px 0;
+  }
+
+  .ga-description {
+    margin-bottom: 12px;
+  }
+
+  .ga-list {
+    gap: 7px;
+  }
+
+  .ga-item {
+    padding: 10px;
+    gap: 8px;
+    flex-wrap: nowrap;
+  }
+
+  .ga-content {
+    min-width: 0;
+    font-size: 12px;
+    line-height: 1.5;
+  }
+
+  .ga-link {
+    padding: 8px 10px;
+    font-size: 11px;
+  }
+
+  .ga-notice {
+    margin-top: 10px;
+    line-height: 1.5;
+  }
+}

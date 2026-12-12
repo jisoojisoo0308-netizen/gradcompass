@@ -199,7 +199,34 @@ JSON.stringify(extraConditions) !==
     setMessage("추천값을 입력했습니다. 공식 기준을 확인한 후 저장해 주세요.");
   };
 const applyAllSmart = () => {
-  const applicable = verifiedSmartItems.filter(canApplySmart);
+  const applicable = verifiedSmartItems
+  .filter(canApplySmart)
+  .filter((item) => {
+    let currentValue = "";
+
+    switch (item.key) {
+      case "totalCredits":
+        currentValue = totalCredits;
+        break;
+
+      case "minGpa":
+        currentValue = minGpa;
+        break;
+
+      case "requiredCertCount":
+        currentValue = requiredCertCount;
+        break;
+
+      case "requiredChapelSemesters":
+        currentValue = requiredChapelSemesters;
+        break;
+
+      default:
+        currentValue = categoryCredits[item.key] ?? "";
+    }
+
+    return currentValue.trim() === "";
+  });
 
   if (applicable.length === 0) {
     window.alert("적용 가능한 추천 요건이 없습니다.");

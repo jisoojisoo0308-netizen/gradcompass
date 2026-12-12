@@ -784,3 +784,273 @@
     transition: none;
   }
 }
+/* 모바일 대시보드 공간 최적화 */
+
+@media (max-width: 768px) {
+  .gc-dashboard h2 {
+    font-size: 15px;
+    margin-bottom: 7px;
+  }
+
+  .gc-hero {
+    min-height: auto;
+    padding: 16px;
+    margin-bottom: 10px;
+    border-radius: 12px;
+  }
+
+  .gc-hero-art {
+    display: none;
+  }
+
+  .gc-brand {
+    font-size: 9px;
+    letter-spacing: 1.5px;
+  }
+
+  .gc-hero h1 {
+    font-size: 20px;
+    margin: 5px 0;
+    line-height: 1.4;
+  }
+
+  .gc-hero p {
+    font-size: 12px;
+    line-height: 1.5;
+  }
+
+  .gc-summary-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px;
+    margin-bottom: 10px;
+  }
+
+  .gc-card {
+    padding: 12px;
+    margin-bottom: 10px;
+    border-radius: 12px;
+  }
+
+  .gc-metric {
+    padding: 11px;
+  }
+
+  .gc-metric-heading {
+    font-size: 11px;
+    gap: 6px;
+    margin-bottom: 7px;
+  }
+
+  .gc-icon-box {
+    width: 26px;
+    height: 26px;
+    border-radius: 7px;
+  }
+
+  .gc-icon-box svg {
+    width: 15px;
+    height: 15px;
+  }
+
+  .gc-big-number {
+    font-size: 25px;
+    margin-bottom: 4px;
+    letter-spacing: -0.8px;
+  }
+
+  .gc-big-number small {
+    font-size: 11px;
+  }
+
+  .gc-metric-detail {
+    font-size: 11px;
+    gap: 3px;
+    margin: 3px 0 5px;
+  }
+
+  .gc-muted,
+  .gc-danger {
+    font-size: 11px;
+    line-height: 1.5;
+    margin-bottom: 4px;
+  }
+
+  .gc-progress-track {
+    height: 5px;
+    margin: 5px 0;
+  }
+
+  .gc-metric > .gc-link {
+    padding-top: 4px;
+  }
+
+  .gc-link {
+    font-size: 11px;
+  }
+
+  .gc-status-banner {
+    padding: 11px;
+    gap: 9px;
+    margin-bottom: 10px;
+    flex-wrap: wrap;
+  }
+
+  .gc-status-icon {
+    width: 34px;
+    height: 34px;
+    border-radius: 8px;
+  }
+
+  .gc-status-content h2 {
+    font-size: 15px;
+    margin: 2px 0;
+  }
+
+  .gc-status-content p {
+    font-size: 11px;
+    line-height: 1.5;
+  }
+
+  .gc-status-banner .gc-button {
+    width: auto;
+    margin-left: auto;
+  }
+
+  .gc-button {
+    padding: 7px 10px;
+    font-size: 11px;
+  }
+
+  .gc-section-heading {
+    gap: 6px;
+    margin-bottom: 8px;
+  }
+
+  .gc-analysis-grid,
+  .gc-two-columns {
+    grid-template-columns: 1fr;
+    gap: 10px;
+    margin-bottom: 10px;
+  }
+
+  .gc-category {
+    padding: 7px 0;
+  }
+
+  .gc-between {
+    gap: 6px;
+    font-size: 12px;
+  }
+
+  .gc-between span {
+    font-size: 11px;
+  }
+
+  .gc-progress-caption {
+    margin-top: 3px;
+  }
+
+  .gc-certification-note {
+    padding: 9px;
+    gap: 5px;
+    margin: 7px 0;
+  }
+
+  .gc-empty {
+    padding: 14px 10px;
+  }
+
+  .gc-empty svg {
+    width: 25px;
+    height: 25px;
+    margin-bottom: 5px;
+  }
+
+  .gc-empty p {
+    font-size: 12px;
+    margin-bottom: 5px;
+  }
+
+  .gc-schedule-row {
+    padding: 8px 0;
+    gap: 8px;
+  }
+
+  .gc-schedule-date {
+    width: 36px;
+    min-height: 40px;
+  }
+
+  .gc-schedule-date strong {
+    font-size: 17px;
+  }
+
+  .gc-schedule-info > strong {
+    font-size: 12px;
+  }
+
+  .gc-all-schedules {
+    padding: 9px;
+    margin-top: 8px;
+  }
+
+  .gc-shortcut-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 7px;
+  }
+
+  .gc-shortcut {
+    padding: 10px 8px;
+    gap: 7px;
+  }
+
+  .gc-shortcut-icon {
+    width: 27px;
+    height: 27px;
+  }
+
+  .gc-shortcut strong {
+    font-size: 12px;
+  }
+
+  .gc-shortcut small {
+    font-size: 10px;
+    line-height: 1.4;
+  }
+
+  .gc-shortcut-text {
+    gap: 2px;
+  }
+
+  .gc-warning {
+    padding: 10px;
+    margin-bottom: 10px;
+    font-size: 12px;
+  }
+
+  .gc-footer {
+    padding: 10px 6px;
+    font-size: 11px;
+    line-height: 1.5;
+  }
+}
+
+/* 초소형 모바일 화면 */
+
+@media (max-width: 360px) {
+  .gc-metric {
+    padding: 9px;
+  }
+
+  .gc-big-number {
+    font-size: 22px;
+  }
+
+  .gc-metric-heading {
+    font-size: 10px;
+  }
+
+  .gc-shortcut {
+    padding: 8px;
+  }
+}
