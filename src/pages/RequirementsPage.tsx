@@ -78,11 +78,7 @@ const departmentReferences =
 
 const hannamReference =
   getHannamMisReference(profile);
-const verifiedSmartItems = smartItems.filter(
-  (item) =>
-    item.status === "verified" &&
-    item.value !== null
-);
+
 
   const [totalCredits, setTotalCredits] = useState(
     saved ? String(saved.totalCredits) : ""
@@ -206,7 +202,8 @@ JSON.stringify(extraConditions) !==
     setMessage("추천값을 입력했습니다. 공식 기준을 확인한 후 저장해 주세요.");
   };
 const applyAllSmart = () => {
-  const applicable = verifiedSmartItems
+  const applicable = smartItems
+  .filter((item) => item.status !== "unknown")
   .filter(canApplySmart)
   .filter((item) => {
     let currentValue = "";
@@ -232,7 +229,10 @@ const applyAllSmart = () => {
         currentValue = categoryCredits[item.key] ?? "";
     }
 
-    return currentValue.trim() === "";
+    return (
+  currentValue.trim() === "" ||
+  (!saved && currentValue.trim() === "0")
+);
   });
 
   if (applicable.length === 0) {
@@ -281,6 +281,7 @@ const applyAllSmart = () => {
   setMessage(
     `${applicable.length}개의 추천 요건을 입력했습니다. 확인 후 저장해 주세요.`
   );
+  setActiveTab("credits");
 };
 const handleLoadPreset = () => {
   if (!matchedPreset) return;
@@ -723,16 +724,22 @@ extraConditions: extraConditions,
     margin: "8px 0",
   }}
 >
-  대학·학과·학번에 따라 졸업요건이 달라질 수
-  있습니다. 검증된 항목만 일괄 적용할 수 있으며,
-  부분 확인된 항목은 공식 자료를 확인한 후
-  개별 적용해 주세요.
+  추천 요건을 한 번에 입력할 수 있습니다.
+부분 확인된 자료는 본인의 공식 졸업 기준과
+일치하는지 확인해 주세요.
+미확인 항목과 기존 입력값은 변경하지 않습니다.
 </p>
     <button
   type="button"
   className="rp-primary"
   onClick={applyAllSmart}
-  disabled={!verifiedSmartItems.some(canApplySmart)}
+  disabled={
+  !smartItems.some(
+    (item) =>
+      item.status !== "unknown" &&
+      canApplySmart(item)
+  )
+}
   style={{ margin: "12px 0" }}
 >
   적용 가능한 추천값 일괄 입력
