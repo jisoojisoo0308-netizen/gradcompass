@@ -1192,3 +1192,35 @@
   .app-topbar-left .app-menu-toggle { display: none; }
   .app-breadcrumb-home, .app-breadcrumb-separator { display: none; }
 }
+/* 모바일 공통 헤더 개선 */
+@media (max-width: 800px) {
+  .app-shell .app-topbar {
+    min-height: 52px;
+    padding: 8px 14px;
+    gap: 8px;
+  }
+
+  .app-shell .app-topbar-right {
+    gap: 6px;
+    flex-wrap: nowrap;
+  }
+
+  .app-shell .app-topbar-right button,
+  .app-shell .app-topbar-right a {
+    font-size: 11px;
+    padding: 8px 10px;
+    min-height: 36px;
+    box-sizing: border-box;
+  }
+
+  .app-shell .app-breadcrumb strong {
+    font-size: 14px;
+    font-weight: 750;
+  }
+
+  .app-shell .app-main {
+    padding-left: 14px;
+    padding-right: 14px;
+    padding-top: 14px;
+  }
+}
