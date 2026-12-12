@@ -1,3 +1,7 @@
+import {
+  formatResearchValue,
+  formatResearchStatus,
+} from "../utils/researchDisplay";
 import { getSmartRequirements, type SmartRequirementItem } from "../data/smartRequirements";
 import { findUniversityResearch } from "../data/universityResearchLookup";
 import { UNIVERSITY_REQUIREMENTS } from "../data/universityRequirements";
@@ -868,12 +872,14 @@ extraConditions: extraConditions,
       return (
         <details key={`${entry.round}-${index}`} style={{ marginBottom: "12px" }}>
           <summary style={{ cursor: "pointer" }}>{entry.round}차 조사 · {entry.format === "report" ? "보고서 참조" : "세부 자료 보기"}</summary>
-          <p>검증 상태(조사 원문): {typeof status === "string" ? status : "추가 확인 필요"}</p>
+          <p>검증 상태(조사 원문): {formatResearchStatus(status)}</p>
           <p>조사 보고서: {entry.sourceFile}</p>
           {fields.map(([label, value], i) => value === undefined ? null : (
             <div key={i} style={{ marginTop: "10px" }}>
               <strong>{String(label)}</strong>
-              <pre style={{ whiteSpace: "pre-wrap", overflowWrap: "anywhere", fontSize: "12px" }}>{value === null ? "미확인" : typeof value === "string" ? value : JSON.stringify(value, null, 2)}</pre>
+             <div className="rp-research-value">
+  {formatResearchValue(value)}
+</div>
             </div>
           ))}
           <strong>출처</strong>
