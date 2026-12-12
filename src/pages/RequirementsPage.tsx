@@ -1,3 +1,4 @@
+import { getResearchConditions } from "../utils/researchConditions";
 import {
   formatResearchValue,
   formatResearchStatus,
@@ -863,6 +864,7 @@ extraConditions: extraConditions,
     <p>아래 자료는 대학별 조사 결과입니다. 학과·입학 연도에 대한 적용 여부는 별도로 확인해야 합니다. 자동 저장되지 않습니다.</p>
     {researchEntries.map((entry, index) => {
       const data = entry.data;
+      const researchConditions = getResearchConditions(data);
       const verification = data.verification;
       const status = data.verification_status ?? (verification && typeof verification === "object" && "status" in verification ? verification.status : undefined);
       const sources = Array.isArray(data.sources) ? data.sources : [];
@@ -889,6 +891,103 @@ extraConditions: extraConditions,
 </div>
             </div>
           ))}
+          {(researchConditions.requiredCourses.length > 0 ||
+  researchConditions.extraConditions.length > 0) && (
+  <div className="rp-research-value">
+    <strong>졸업요건 간편 등록</strong>
+
+    <p>
+      본인의 학과와 입학 연도에 적용되는 항목인지
+      확인한 후 등록해 주세요.
+    </p>
+
+    {researchConditions.requiredCourses.map((name) => (
+      <div key={`course-${name}`}>
+        <label>
+          <input
+            type="checkbox"
+            checked={requiredCourseNames.includes(name)}
+            onChange={(e) =>
+              setRequiredCourseNames((prev) =>
+                e.target.checked
+                  ? [...new Set([...prev, name])]
+                  : prev.filter((item) => item !== name)
+              )
+            }
+          />
+          {name}
+        </label>
+      </div>
+    ))}
+
+    {researchConditions.extraConditions.map((name) => (
+      <div key={`condition-${name}`}>
+        <label>
+          <input
+            type="checkbox"
+            checked={extraConditions.some(
+              (item) => item.name === name
+            )}
+            onChange={(e) =>
+              setExtraConditions((prev) =>
+                e.target.checked
+                  ? prev.some((item) => item.name === name)
+                    ? prev
+                    : [
+                        ...prev,
+                        {
+                          id: crypto.randomUUID(),
+                          name,
+                          done: false,
+                        },
+                      ]
+                  : prev.filter((item) => item.name !== name)
+              )
+            }
+          />
+          {name}
+        </label>
+      </div>
+    ))}
+
+    <button
+      type="button"
+      className="btn btn-secondary"
+      onClick={() => {
+        if (
+          !window.confirm(
+            "모든 항목이 본인의 공식 졸업요건에 해당합니까?"
+          )
+        ) return;
+
+        setRequiredCourseNames((prev) => [
+          ...new Set([
+            ...prev,
+            ...researchConditions.requiredCourses,
+          ]),
+        ]);
+
+        setExtraConditions((prev) => [
+          ...prev,
+          ...researchConditions.extraConditions
+            .filter(
+              (name) =>
+                !prev.some((item) => item.name === name)
+            )
+            .map((name) => ({
+              id: crypto.randomUUID(),
+              name,
+              done: false,
+            })),
+        ]);
+
+        setActiveTab("extra");
+      }}
+    >
+      전체 요건 등록
+    </button>
+  </div>
+)}
           <strong>출처</strong>
           {sources.map((source: unknown, i: number) => {
             if (!source || typeof source !== "object" || !("url" in source) || typeof source.url !== "string" || !/^https?:\/\//i.test(source.url)) return null;
