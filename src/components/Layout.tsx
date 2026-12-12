@@ -1,4 +1,3 @@
-
 import { isPremiumUser } from "../utils/premium";
 import AccountButton from "./AccountButton";
 import type {
@@ -6,12 +5,13 @@ import type {
   FeatureSettings,
 } from "../types";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 
 import {
   NavLink,
   Outlet,
   useLocation,
+  useNavigate,
 } from "react-router-dom";
 
 import { NAV_ITEMS } from "../data/nav";
@@ -145,6 +145,37 @@ export default function Layout({
   features?: FeatureSettings;
 }) {
   const location = useLocation();
+  const navigate = useNavigate();
+  const [showTop, setShowTop] = useState(false);
+
+  function scrollToTop(behavior: ScrollBehavior = "auto") {
+    window.scrollTo({ top: 0, behavior });
+    document.querySelector(".app-workspace")?.scrollTo({ top: 0, behavior });
+    document.querySelector(".app-main")?.scrollTo({ top: 0, behavior });
+  }
+
+  useEffect(() => {
+    scrollToTop();
+    setShowTop(false);
+  }, [location.pathname]);
+
+  useEffect(() => {
+    const update = () => setShowTop(Math.max(
+      window.scrollY,
+      document.querySelector(".app-workspace")?.scrollTop ?? 0,
+      document.querySelector(".app-main")?.scrollTop ?? 0
+    ) > 300);
+    window.addEventListener("scroll", update, true);
+    return () => window.removeEventListener("scroll", update, true);
+  }, []);
+
+  function goBack() {
+    if (typeof window.history.state?.idx === "number" && window.history.state.idx > 0) {
+      navigate(-1);
+    } else {
+      navigate("/", { replace: true });
+    }
+  }
 
   const [mobileOpen, setMobileOpen] =
     useState(false);
@@ -165,6 +196,13 @@ export default function Layout({
       return features?.[feature] !== false;
     }
   );
+
+  const mobileItems = [
+    { path: "/", label: "홈" },
+    { path: "/courses", label: "과목" },
+    { path: "/status", label: "졸업현황" },
+    { path: "/calendar", label: "일정" },
+  ].filter(item => visibleNavItems.some(nav => nav.path === item.path));
 
   const currentPage =
     NAV_ITEMS.find(
@@ -350,6 +388,11 @@ export default function Layout({
               <Icon name="menu" />
             </button>
 
+            {location.pathname !== "/" && (
+              <button type="button" className="gc-mobile-back" aria-label="뒤로가기" onClick={goBack}>
+                <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M19 12H5m7-7-7 7 7 7" /></svg>
+              </button>
+            )}
             <div className="app-breadcrumb">
               <span className="app-breadcrumb-home">
                 GradCompass
@@ -420,6 +463,23 @@ export default function Layout({
             <Outlet />
           </div>
         </main>
+        {showTop && !mobileOpen && (
+          <button type="button" className="gc-mobile-top" aria-label="맨 위로 이동" onClick={() => scrollToTop("smooth")}>
+            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M12 19V5m-7 7 7-7 7 7" /></svg>
+          </button>
+        )}
+        <nav className="gc-mobile-nav" aria-label="모바일 빠른 메뉴">
+          {mobileItems.map(item => (
+            <NavLink key={item.path} to={item.path} end className={({isActive}) => `gc-mobile-link${isActive ? " active" : ""}`} onClick={() => { setMobileOpen(false); if (location.pathname === item.path) scrollToTop("smooth"); }}>
+              <Icon name={item.path} size={22} />
+              <span>{item.label}</span>
+            </NavLink>
+          ))}
+          <button type="button" className={`gc-mobile-link${mobileOpen || !mobileItems.some(item => item.path === location.pathname) ? " active" : ""}`} aria-expanded={mobileOpen} aria-controls="app-sidebar" onClick={() => setMobileOpen(open => !open)}>
+            <Icon name="menu" size={22} />
+            <span>전체</span>
+          </button>
+        </nav>
       </div>
     </div>
   );
