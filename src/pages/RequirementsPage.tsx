@@ -20,6 +20,9 @@ const DEFAULT_SETTINGS: Settings = {
 };
 
 export default function RequirementsPage() {
+  const [activeTab, setActiveTab] = useState<
+  "credits" | "extra" | "research"
+>("credits");
   const requirement = useLocalStorage<Requirement | null>(
     STORAGE_KEYS.requirement,
     null
@@ -585,7 +588,7 @@ extraConditions: extraConditions,
   };
 
   return (
-    <div className="gc-requirements">
+    <div className={`gc-requirements rp-tab-${activeTab}`}>
 
       <header className="rp-header">
         <div>
@@ -616,7 +619,31 @@ extraConditions: extraConditions,
             : "설정 필요"}
         </span>
       </header>
+<div className="rp-tabs">
+  <button
+    type="button"
+    className={activeTab === "credits" ? "active" : ""}
+    onClick={() => setActiveTab("credits")}
+  >
+    학점 설정
+  </button>
 
+  <button
+    type="button"
+    className={activeTab === "extra" ? "active" : ""}
+    onClick={() => setActiveTab("extra")}
+  >
+    추가 요건
+  </button>
+
+  <button
+    type="button"
+    className={activeTab === "research" ? "active" : ""}
+    onClick={() => setActiveTab("research")}
+  >
+    대학 자료
+  </button>
+</div>
       <div className="rp-info">
         <div className="rp-info-icon">ⓘ</div>
 
@@ -632,6 +659,7 @@ extraConditions: extraConditions,
       </div>
 <section
   className="rp-card"
+  hidden={activeTab !== "research"}
   style={{ marginBottom: "20px" }}
 >
   <div className="rp-section-heading">
@@ -952,7 +980,7 @@ extraConditions: extraConditions,
           성적 체계 설정을 불러오지 못했습니다.
         </div>
       )}
-<section className="rp-card">
+<section className="rp-card" hidden={activeTab !== "extra"}>
   <h3>필수 이수 과목</h3>
 
   <p>
@@ -1038,6 +1066,7 @@ extraConditions: extraConditions,
 </section>
 <section
   className="rp-card"
+  hidden={activeTab !== "extra"}
   style={{
     padding: "24px",
     marginBottom: "20px",
@@ -1249,7 +1278,7 @@ extraConditions: extraConditions,
 </section>
 {(departmentReferences.length > 0 ||
   hannamReference !== null) && (
-  <section className="rp-card">
+  <section className="rp-card" hidden={activeTab !== "research"}>
     <h3>학과별 졸업요건 참고 자료</h3>
 
     <p
@@ -1466,7 +1495,7 @@ extraConditions: extraConditions,
 
           <div className="rp-left">
 
-            <section className="rp-card">
+            <section className="rp-card" hidden={activeTab !== "credits"}>
               <div className="rp-section-heading">
                 <span className="rp-step">01</span>
 
@@ -1508,7 +1537,7 @@ extraConditions: extraConditions,
               </div>
             </section>
 
-            <section className="rp-card">
+            <section className="rp-card" hidden={activeTab !== "credits"}>
 
               <div className="rp-section-heading">
                 <span className="rp-step">02</span>
@@ -1577,7 +1606,7 @@ extraConditions: extraConditions,
 
             </section>
 
-            <section className="rp-card">
+            <section className="rp-card" hidden={activeTab !== "extra"}>
 
               <div className="rp-section-heading">
                 <span className="rp-step">03</span>
@@ -1717,7 +1746,7 @@ extraConditions: extraConditions,
 
           </div>
 
-          <aside className="rp-right">
+          <aside className="rp-right" hidden={activeTab !== "credits"}>
 
             <section className="rp-card rp-preview">
 
