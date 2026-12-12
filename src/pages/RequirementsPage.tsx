@@ -679,19 +679,117 @@ extraConditions: extraConditions,
   적용 가능한 추천값 일괄 입력
 </button>
     <p>학과·학번별 적용 여부를 확인한 뒤 필요한 항목만 적용하세요. 미확인 항목은 직접 입력해야 합니다.</p>
-    {smartItems.map((item) => (
-      <div key={item.key} style={{ padding: "12px 0", borderBottom: "1px solid #e5e7eb" }}>
-        <div className="rp-detail-row" style={{ flexWrap: "wrap", gap: "8px" }}>
-          <span>{item.label}</span>
-          <strong>{item.value === null ? "미확인" : item.value} · {item.status === "verified" ? "검증됨" : item.status === "partial" ? "확인 필요" : "미확인"}</strong>
-          {canApplySmart(item) && (
-            <button type="button" className="rp-secondary" onClick={() => applySmart(item)}>적용</button>
-          )}
-        </div>
-        {item.note && <small className="rp-hint">{item.note}</small>}
-        {item.value !== null && !canApplySmart(item) && <small className="rp-hint">현재 입력 항목과 분류 또는 설정이 일치하지 않아 직접 확인이 필요합니다.</small>}
+    {smartItems.map((item) => {
+  const currentValue =
+    item.key === "totalCredits"
+      ? totalCredits
+      : item.key === "minGpa"
+      ? minGpa
+      : item.key === "requiredChapelSemesters"
+      ? requiredChapelSemesters
+      : item.key === "requiredCertCount"
+      ? requiredCertCount
+      : categoryCredits[item.key];
+
+  const hasValue =
+    currentValue !== undefined &&
+    currentValue !== null &&
+    String(currentValue).trim() !== "" &&
+    Number(currentValue) > 0;
+
+  const isMatching =
+    hasValue &&
+    item.value !== null &&
+    Number(currentValue) === item.value;
+
+  return (
+    <div
+      key={item.key}
+      style={{
+        padding: "14px 0",
+        borderBottom: "1px solid #e5e7eb",
+      }}
+    >
+      <div
+        className="rp-detail-row"
+        style={{
+          flexWrap: "wrap",
+          gap: "8px",
+        }}
+      >
+        <span>{item.label}</span>
+
+        <strong
+          style={{
+            color: isMatching
+              ? "#16a34a"
+              : hasValue
+              ? "#2563eb"
+              : "#d97706",
+          }}
+        >
+          {isMatching
+            ? "추천값과 일치"
+            : hasValue
+            ? "입력 완료"
+            : item.value === null
+            ? "확인 필요"
+            : "입력 필요"}
+        </strong>
       </div>
-    ))}
+
+      <div
+        style={{
+          display: "flex",
+          flexWrap: "wrap",
+          alignItems: "center",
+          gap: "10px",
+          marginTop: "8px",
+          fontSize: "13px",
+        }}
+      >
+        <span>
+          현재 입력값: {hasValue ? currentValue : "미입력"}
+        </span>
+
+        <span>
+          추천 기준: {item.value === null ? "미확인" : item.value}
+        </span>
+
+        <span>
+          {item.status === "verified"
+            ? "검증됨"
+            : item.status === "partial"
+            ? "부분 검증"
+            : "미검증"}
+        </span>
+
+        {canApplySmart(item) && !isMatching && (
+          <button
+            type="button"
+            className="rp-secondary"
+            onClick={() => applySmart(item)}
+          >
+            {hasValue ? "추천값으로 변경" : "적용"}
+          </button>
+        )}
+      </div>
+
+      {item.note && (
+        <small className="rp-hint">
+          {item.note}
+        </small>
+      )}
+
+      {item.value !== null && !canApplySmart(item) && (
+        <small className="rp-hint">
+          현재 입력 항목과 분류 또는 설정이 일치하지 않아
+          직접 확인이 필요합니다.
+        </small>
+      )}
+    </div>
+  );
+})}
   </section>
 )}
 {researchEntries.length > 0 && (

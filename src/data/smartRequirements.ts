@@ -388,6 +388,80 @@ export function getSmartRequirements(
       },
     ];
   }
+if (
+  normalize(profile.university) === "한남대학교" &&
+  normalize(profile.department) === "경영정보학과" &&
+  profile.admissionYear === 2026 &&
+  profile.admissionType !== "transfer" &&
+  profile.majorType === "single"
+) {
+  const suggestions = getUniversitySuggestions(profile);
 
+  const requiredItems: SmartRequirementItem[] = [
+    {
+      key: "totalCredits",
+      label: "총 졸업학점",
+      value: null,
+      status: "unknown",
+    },
+    {
+      key: "major-foundation",
+      label: "전공기초",
+      value: null,
+      status: "unknown",
+    },
+    {
+      key: "major-required",
+      label: "전공필수",
+      value: null,
+      status: "unknown",
+    },
+    {
+      key: "major-elective",
+      label: "전공선택",
+      value: null,
+      status: "unknown",
+    },
+    {
+      key: "general-required",
+      label: "교양필수",
+      value: null,
+      status: "unknown",
+    },
+    {
+      key: "general",
+      label: "교양선택",
+      value: null,
+      status: "unknown",
+    },
+    {
+      key: "minGpa",
+      label: "최저 평균 평점",
+      value: null,
+      status: "unknown",
+    },
+    {
+      key: "requiredChapelSemesters",
+      label: "채플 이수 학기",
+      value: null,
+      status: "unknown",
+    },
+  ];
+
+  return [
+    ...suggestions,
+    ...requiredItems
+      .filter(
+        (item) =>
+          !suggestions.some(
+            (suggestion) => suggestion.key === item.key
+          )
+      )
+      .map((item) => ({
+        ...item,
+        note: "2026학번 공식 졸업요건 확인 필요",
+      })),
+  ];
+}
   return getUniversitySuggestions(profile);
 }

@@ -707,48 +707,65 @@ department: department.trim(),
                   />
                 </div>
               )}
-<div className="ob-field">
-  <label htmlFor="ob-campus">
-    캠퍼스 (선택)
-  </label>
-
-  <input
-    id="ob-campus"
-    value={campus}
-    placeholder="소속 캠퍼스를 입력하세요"
-    onChange={(e) => {
-      setCampus(e.target.value);
-      setCollege("");
-      setDepartment("");
-      setError("");
+<details
+  style={{
+    marginBottom: "20px",
+    padding: "14px",
+    border: "1px solid #dbe3ed",
+    borderRadius: "12px",
+  }}
+>
+  <summary
+    style={{
+      cursor: "pointer",
+      fontSize: "14px",
+      fontWeight: 600,
     }}
-  />
+  >
+    캠퍼스·단과대학 추가 설정 (선택)
+  </summary>
+
+  <div
+    className="ob-field"
+    style={{ marginTop: "16px" }}
+  >
+    <label htmlFor="ob-campus">
+      캠퍼스
+    </label>
+
+    <input
+      id="ob-campus"
+      value={campus}
+      placeholder="소속 캠퍼스"
+      onChange={(e) => {
+        setCampus(e.target.value);
+        setCollege("");
+        setError("");
+      }}
+    />
+  </div>
+
+  <div className="ob-field">
+    <label htmlFor="ob-college">
+      단과대학
+    </label>
+
+    <input
+      id="ob-college"
+      value={college}
+      placeholder="소속 단과대학"
+      onChange={(e) => {
+        setCollege(e.target.value);
+        setError("");
+      }}
+    />
+  </div>
 
   <small>
-    캠퍼스별 졸업요건을 구분하기 위해 사용됩니다.
+    캠퍼스나 단과대학에 따라 졸업요건이
+    다른 경우에만 입력해 주세요.
   </small>
-</div>
-
-<div className="ob-field">
-  <label htmlFor="ob-college">
-    단과대학 (선택)
-  </label>
-
-  <input
-    id="ob-college"
-    value={college}
-    placeholder="예: 경상대학, 경영대학"
-    onChange={(e) => {
-      setCollege(e.target.value);
-      setDepartment("");
-      setError("");
-    }}
-  />
-
-  <small>
-    소속 단과대학의 공식 명칭을 입력해 주세요.
-  </small>
-</div>
+</details>
               <div className="ob-field">
 
                 <label htmlFor="ob-department">
