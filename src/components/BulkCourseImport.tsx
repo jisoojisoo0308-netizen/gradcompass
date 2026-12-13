@@ -187,9 +187,23 @@ const rows = sheets[0]?.data ?? [];
 
     if (result.courses.length === 0) return;
 
-    if (!window.confirm(
-      `${result.courses.length}개 과목을 등록하시겠습니까?\n학점, 성적 및 추천 이수 구분을 확인해 주세요.`
-    )) return;
+    if (
+  !window.confirm(
+    `${result.courses.length}개 과목을 등록합니다.\n` +
+    `총 ${result.courses.reduce(
+      (sum, course) => sum + course.credits,
+      0
+    )}학점입니다.\n` +
+    (
+      result.errors.length > 0
+        ? `오류가 있는 ${result.errors.length}개 행은 제외됩니다.\n`
+        : ""
+    ) +
+    `등록하시겠습니까?`
+  )
+) {
+  return;
+}
 
     if (onImport(result.courses)) {
       setText("");

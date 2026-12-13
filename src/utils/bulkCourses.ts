@@ -21,12 +21,32 @@ const normalize = (value: string) =>
   value.trim().replace(/\s+/g, "").toLowerCase();
 
 const HEADER_ALIASES = {
-  name: ["과목명", "교과목명", "교과목", "과목"],
-  credits: ["학점", "신청학점", "수강학점"],
-  category: ["이수구분", "이수영역", "교과구분", "과목구분", "이수구분명"],
-  year: ["학년도", "년도", "연도"],
-  term: ["학기", "수강학기"],
-  grade: ["성적", "등급", "평가등급", "성적등급", "평가"],
+  name: [
+    "과목명", "교과목명", "교과목", "과목",
+    "수강과목", "강좌명", "교과목한글명",
+    "한글교과목명", "교과목명(한글)"
+  ],
+  credits: [
+    "학점", "신청학점", "수강학점",
+    "교과목학점", "학점수", "이수학점"
+  ],
+  category: [
+    "이수구분", "이수영역", "교과구분",
+    "과목구분", "이수구분명", "이수분류",
+    "교과목구분", "영역구분"
+  ],
+  year: [
+    "학년도", "년도", "연도", "수강년도",
+    "수강연도", "이수년도", "이수학년도"
+  ],
+  term: [
+    "학기", "수강학기", "이수학기"
+  ],
+  grade: [
+    "성적", "등급", "평가등급",
+    "성적등급", "평가", "취득등급",
+    "취득성적", "최종성적", "평가결과"
+  ]
 };
 
 function splitColumns(line: string): string[] {
@@ -64,7 +84,7 @@ function detectHeader(columns: string[]) {
   const find = (aliases: string[]) =>
     columns.findIndex((column) =>
       aliases.some(
-        (alias) => normalize(alias) === normalize(column)
+        (alias) => normalize(alias) === normalize(column).replace(/[:：]$/, "")
       )
     );
 
@@ -87,11 +107,11 @@ function detectHeader(columns: string[]) {
 function normalizeTerm(value: string): string {
   const term = normalize(value);
 
-  if (["1", "1학기", "01"].includes(term)) {
+  if (["1", "1학기", "01", "제1학기", "첫학기", "전기"].includes(term)) {
     return "1학기";
   }
 
-  if (["2", "2학기", "02"].includes(term)) {
+  if (["2", "2학기", "02", "제2학기", "두번째학기", "후기"].includes(term)) {
     return "2학기";
   }
 
@@ -117,15 +137,32 @@ export function parseBulkCourses(
   const errors: string[] = [];
   const suggestions: string[] = [];
 
-  const lines = text
-    .replace(/^\uFEFF/, "")
-    .split(/\r?\n/);
+ const lines = text
+  .replace(/^\uFEFF/, "")
+  .replace(/\r\n?/g, "\n")
+  .split("\n");
 
   let header: ReturnType<typeof detectHeader> = null;
 
   lines.forEach((line, index) => {
     if (!line.trim()) return;
+const firstColumn = normalize(splitColumns(line)[0] ?? "");
 
+if (
+  [
+    "합계",
+    "총계",
+    "소계",
+    "평균",
+    "평점평균",
+    "총취득학점",
+    "총신청학점",
+    "총이수학점",
+    "누계"
+  ].includes(firstColumn)
+) {
+  return;
+}
     const columns = splitColumns(line);
     const detected = detectHeader(columns);
 
@@ -193,12 +230,22 @@ export function parseBulkCourses(
     credits = credits
       .replace(/학점/g, "")
       .trim();
-
+credits = credits
+  .replace(/학점/g, "")
+  .replace(/\s+/g, "")
+  .replace(/．/g, ".")
+  .trim();
     const grade = rawGrade
-      .trim()
-      .toUpperCase()
-      .replace(/^([ABCD])0?$/, "$10");
-
+  .trim()
+  .toUpperCase()
+  .replace(/\s+/g, "")
+  .replace(/＋/g, "+")
+  .replace(/－/g, "-")
+  .replace(/^([ABCD])O$/, "$10")
+  .replace(/^([ABCD])$/, "$10")
+  .replace(/^PASS$/, "P")
+  .replace(/^NONPASS$/, "NP")
+  .replace(/^N\/P$/, "NP");
     let category = categories.find(
       (item) =>
         normalize(item.name) === normalize(categoryName) ||
@@ -256,8 +303,12 @@ export function parseBulkCourses(
       return;
     }
 
-    const inProgress =
-      grade === "수강중" || grade === "수강 중";
+    const inProgress = [
+  "수강중",
+  "이수중",
+  "진행중",
+  "INPROGRESS"
+].includes(grade);
 
     const allowedGrades =
       category.id === "chapel"
@@ -299,12 +350,12 @@ export function parseBulkCourses(
       return;
     }
 
-    if (validation.duplicateWarning) {
-      errors.push(
-        `${index + 1}행 (${name}): 중복 과목입니다.`
-      );
-      return;
-    }
+   if (validation.duplicateWarning) {
+  suggestions.push(
+    `${name}: 이미 등록된 과목으로 제외했습니다.`
+  );
+  return;
+}
 
     courses.push({
       id: crypto.randomUUID(),
