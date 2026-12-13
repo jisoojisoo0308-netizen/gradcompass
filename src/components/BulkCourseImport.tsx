@@ -1,3 +1,4 @@
+import readXlsxFile from "read-excel-file/browser";
 import { useState } from "react";
 import type {
   Course,
@@ -79,7 +80,66 @@ export default function BulkCourseImport({
         defaultCategory,
       }
     );
+  const handleFileUpload = async (file: File) => {
+    clearPreview();
 
+    try {
+      let content = "";
+
+      if (file.name.toLowerCase().endsWith(".xlsx")) {
+       const sheets = await readXlsxFile(file);
+const rows = sheets[0]?.data ?? [];
+
+        content = rows
+          .map((row) =>
+            row.map((cell) => String(cell ?? "")).join("\t")
+          )
+          .join("\n");
+
+      } else if (
+        file.name.toLowerCase().endsWith(".csv") ||
+        file.name.toLowerCase().endsWith(".txt")
+      ) {
+        const buffer = await file.arrayBuffer();
+
+        content = new TextDecoder("utf-8").decode(buffer);
+
+        if (content.includes("\uFFFD")) {
+          content = new TextDecoder("euc-kr").decode(buffer);
+        }
+      } else {
+        setMessage("엑셀(.xlsx) 또는 CSV 파일을 선택해 주세요.");
+        return;
+      }
+
+      setText(content);
+
+      const result = parseBulkCourses(
+        content,
+        categories,
+        scale,
+        existing,
+        {
+          year,
+          term,
+          profile,
+          defaultCategory,
+        }
+      );
+
+      setPreview(result.courses);
+      setErrors(result.errors);
+      setSuggestions(result.suggestions);
+
+      setMessage(
+        `${file.name} 파일을 불러왔습니다. 등록 내용을 확인해 주세요.`
+      );
+    } catch {
+      setMessage(
+        "파일을 읽지 못했습니다. 파일 형식을 확인해 주세요."
+      );
+    }
+  };
   const handlePreview = () => {
     const result = parse();
 
@@ -220,7 +280,41 @@ export default function BulkCourseImport({
             추천되지 않은 과목은 직접 확인해 주세요.
           </p>
 
-          <h4>성적표 붙여넣기</h4>
+                    <h4>성적표 불러오기</h4>
+
+          <div className="bulk-upload">
+            <strong>성적표 파일로 한 번에 등록</strong>
+
+            <p>
+              학교 포털에서 내려받은 엑셀 또는 CSV
+              성적표를 선택하세요.
+            </p>
+
+            <label className="bulk-upload-button">
+              성적표 파일 선택
+              <input
+                type="file"
+                accept=".xlsx,.csv,.txt"
+                hidden
+                onChange={(e) => {
+                  const file = e.target.files?.[0];
+
+                  if (file) {
+                    void handleFileUpload(file);
+                  }
+
+                  e.target.value = "";
+                }}
+              />
+            </label>
+
+            <small>
+              XLSX · CSV · TXT 지원
+              / 파일은 외부 서버로 전송되지 않습니다.
+            </small>
+          </div>
+
+          <h4>또는 성적표 복사·붙여넣기</h4>
 
           <div className="bulk-format">
             <p>간편 입력: 과목명, 학점, 성적</p>

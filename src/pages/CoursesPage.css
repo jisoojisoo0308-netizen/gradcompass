@@ -710,3 +710,48 @@
     transition: none;
   }
 }
+.bulk-upload {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 12px;
+  padding: 28px 16px;
+  margin: 16px 0 24px;
+  border: 2px dashed #c7d2fe;
+  background: #f5f7ff;
+  border-radius: 16px;
+  text-align: center;
+}
+
+.bulk-upload strong {
+  font-size: 16px;
+  color: #312e81;
+}
+
+.bulk-upload p {
+  margin: 0;
+  color: #64748b;
+  font-size: 13px;
+  line-height: 1.7;
+}
+
+.bulk-upload-button {
+  display: inline-flex;
+  justify-content: center;
+  align-items: center;
+  padding: 12px 24px;
+  background: #4f46e5;
+  color: white !important;
+  font-weight: 700;
+  border-radius: 10px;
+  cursor: pointer;
+}
+
+.bulk-upload-button:hover {
+  background: #4338ca;
+}
+
+.bulk-upload small {
+  color: #64748b;
+  font-size: 11px;
+}

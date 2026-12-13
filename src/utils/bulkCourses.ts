@@ -20,6 +20,92 @@ interface BulkOptions {
 const normalize = (value: string) =>
   value.trim().replace(/\s+/g, "").toLowerCase();
 
+const HEADER_ALIASES = {
+  name: ["과목명", "교과목명", "교과목", "과목"],
+  credits: ["학점", "신청학점", "수강학점"],
+  category: ["이수구분", "이수영역", "교과구분", "과목구분", "이수구분명"],
+  year: ["학년도", "년도", "연도"],
+  term: ["학기", "수강학기"],
+  grade: ["성적", "등급", "평가등급", "성적등급", "평가"],
+};
+
+function splitColumns(line: string): string[] {
+  if (line.includes("\t")) {
+    return line.split("\t").map((v) => v.trim());
+  }
+
+  const result: string[] = [];
+  let value = "";
+  let quoted = false;
+
+  for (let i = 0; i < line.length; i++) {
+    const char = line[i];
+
+    if (char === '"') {
+      if (quoted && line[i + 1] === '"') {
+        value += '"';
+        i++;
+      } else {
+        quoted = !quoted;
+      }
+    } else if (char === "," && !quoted) {
+      result.push(value.trim());
+      value = "";
+    } else {
+      value += char;
+    }
+  }
+
+  result.push(value.trim());
+  return result;
+}
+
+function detectHeader(columns: string[]) {
+  const find = (aliases: string[]) =>
+    columns.findIndex((column) =>
+      aliases.some(
+        (alias) => normalize(alias) === normalize(column)
+      )
+    );
+
+  const header = {
+    name: find(HEADER_ALIASES.name),
+    credits: find(HEADER_ALIASES.credits),
+    category: find(HEADER_ALIASES.category),
+    year: find(HEADER_ALIASES.year),
+    term: find(HEADER_ALIASES.term),
+    grade: find(HEADER_ALIASES.grade),
+  };
+
+  return header.name >= 0 &&
+    header.credits >= 0 &&
+    header.grade >= 0
+    ? header
+    : null;
+}
+
+function normalizeTerm(value: string): string {
+  const term = normalize(value);
+
+  if (["1", "1학기", "01"].includes(term)) {
+    return "1학기";
+  }
+
+  if (["2", "2학기", "02"].includes(term)) {
+    return "2학기";
+  }
+
+  if (term.includes("여름") || term.includes("하계")) {
+    return "여름학기";
+  }
+
+  if (term.includes("겨울") || term.includes("동계")) {
+    return "겨울학기";
+  }
+
+  return value.trim();
+}
+
 export function parseBulkCourses(
   text: string,
   categories: Category[],
@@ -31,18 +117,22 @@ export function parseBulkCourses(
   const errors: string[] = [];
   const suggestions: string[] = [];
 
-  const lines = text.trim().split(/\r?\n/);
+  const lines = text
+    .replace(/^\uFEFF/, "")
+    .split(/\r?\n/);
+
+  let header: ReturnType<typeof detectHeader> = null;
 
   lines.forEach((line, index) => {
     if (!line.trim()) return;
 
-    const columns = line
-      .split(line.includes("\t") ? "\t" : ",")
-      .map((value) => value.trim());
+    const columns = splitColumns(line);
+    const detected = detectHeader(columns);
 
-    if (
-      ["과목명", "교과목명"].includes(columns[0])
-    ) return;
+    if (detected) {
+      header = detected;
+      return;
+    }
 
     let name = "";
     let credits = "";
@@ -51,7 +141,14 @@ export function parseBulkCourses(
     let term = options.term ?? "";
     let rawGrade = "";
 
-    if (columns.length === 6) {
+    if (header) {
+      name = columns[header.name] ?? "";
+      credits = columns[header.credits] ?? "";
+      categoryName = columns[header.category] ?? "";
+      year = columns[header.year] || year;
+      term = columns[header.term] || term;
+      rawGrade = columns[header.grade] ?? "";
+    } else if (columns.length === 6) {
       [
         name,
         credits,
@@ -67,12 +164,23 @@ export function parseBulkCourses(
       [name, credits, rawGrade] = columns;
     } else {
       errors.push(
-        `${index + 1}행: 항목을 3개, 4개 또는 6개로 입력해 주세요.`
+        `${index + 1}행: 항목을 3개, 4개 또는 6개로 입력하거나 열 제목을 포함해 주세요.`
       );
       return;
     }
 
+    year = year
+      .replace(/학년도|년도|년/g, "")
+      .trim();
+
+    term = normalizeTerm(term);
+
+    credits = credits
+      .replace(/학점/g, "")
+      .trim();
+
     const grade = rawGrade
+      .trim()
       .toUpperCase()
       .replace(/^([ABCD])0?$/, "$10");
 
@@ -109,7 +217,11 @@ export function parseBulkCourses(
       }
     }
 
-    if (!category && !categoryName && options.defaultCategory) {
+    if (
+      !category &&
+      !categoryName &&
+      options.defaultCategory
+    ) {
       category = categories.find(
         (item) => item.id === options.defaultCategory
       );
@@ -124,7 +236,7 @@ export function parseBulkCourses(
 
     if (!TERMS.some((item) => item === term)) {
       errors.push(
-        `${index + 1}행: 학기를 확인해 주세요.`
+        `${index + 1}행 (${name}): 학기를 확인해 주세요.`
       );
       return;
     }
@@ -142,7 +254,7 @@ export function parseBulkCourses(
       !allowedGrades.some((item) => item === grade)
     ) {
       errors.push(
-        `${index + 1}행: 성적을 확인해 주세요.`
+        `${index + 1}행 (${name}): 성적을 확인해 주세요.`
       );
       return;
     }
@@ -165,7 +277,7 @@ export function parseBulkCourses(
 
     if (Object.keys(validation.errors).length > 0) {
       errors.push(
-        `${index + 1}행: ${Object.values(
+        `${index + 1}행 (${name}): ${Object.values(
           validation.errors
         ).join(", ")}`
       );
