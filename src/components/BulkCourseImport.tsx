@@ -1,5 +1,5 @@
 import readXlsxFile from "read-excel-file/browser";
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import type {
   Course,
   Category,
@@ -54,11 +54,10 @@ export default function BulkCourseImport({
 
   const [defaultCategory, setDefaultCategory] =
     useState("");
-
+const [showOptions, setShowOptions] = useState(false);
   const example =
-    "과목명,학점,이수구분,성적\n" +
-    `예시과목1,3,${categories[0]?.name ?? ""},A+\n` +
-    `예시과목2,3,${categories[0]?.name ?? ""},B+`;
+  `2026,1학기,경영학원론,${categories[0]?.name ?? ""},3,A+\n` +
+  `2026,2학기,경영정보론,${categories[0]?.name ?? ""},3,B+`;
 
   const clearPreview = () => {
     setPreview([]);
@@ -140,15 +139,45 @@ const rows = sheets[0]?.data ?? [];
       );
     }
   };
-  const handlePreview = () => {
-    const result = parse();
+    useEffect(() => {
+    if (!text.trim()) {
+      setPreview([]);
+      setErrors([]);
+      setSuggestions([]);
+      return;
+    }
 
-    setPreview(result.courses);
-    setErrors(result.errors);
-    setSuggestions(result.suggestions);
-    setMessage("");
-  };
+    const timer = window.setTimeout(() => {
+      const result = parseBulkCourses(
+        text,
+        categories,
+        scale,
+        existing,
+        {
+          year,
+          term,
+          profile,
+          defaultCategory,
+        }
+      );
 
+      setPreview(result.courses);
+      setErrors(result.errors);
+      setSuggestions(result.suggestions);
+    }, 500);
+
+    return () => window.clearTimeout(timer);
+  }, [
+    text,
+    year,
+    term,
+    defaultCategory,
+    categories,
+    scale,
+    existing,
+    profile,
+  ]);
+  
   const handleImport = () => {
     const result = parse();
 
@@ -156,10 +185,7 @@ const rows = sheets[0]?.data ?? [];
     setPreview(result.courses);
     setSuggestions(result.suggestions);
 
-    if (
-      result.errors.length > 0 ||
-      result.courses.length === 0
-    ) return;
+    if (result.courses.length === 0) return;
 
     if (!window.confirm(
       `${result.courses.length}개 과목을 등록하시겠습니까?\n학점, 성적 및 추천 이수 구분을 확인해 주세요.`
@@ -198,7 +224,19 @@ const rows = sheets[0]?.data ?? [];
 
       {open && (
         <div className="bulk-content">
+<button
+  type="button"
+  className="cp-secondary"
+  onClick={() => setShowOptions(!showOptions)}
+  style={{ marginBottom: "12px" }}
+>
+  {showOptions
+    ? "상세 설정 닫기 ▲"
+    : "학년도·학기·이수 구분 설정 ▼"}
+</button>
 
+{showOptions && (
+  <div>
           <h4>공통 학년도 및 학기</h4>
 
           <div style={{
@@ -279,7 +317,8 @@ const rows = sheets[0]?.data ?? [];
             이수 구분을 추천합니다.
             추천되지 않은 과목은 직접 확인해 주세요.
           </p>
-
+  </div>
+)}
                     <h4>성적표 불러오기</h4>
 
           <div className="bulk-upload">
@@ -373,14 +412,14 @@ const rows = sheets[0]?.data ?? [];
             }}
           />
 
-          <button
-            type="button"
-            className="cp-primary"
-            onClick={handlePreview}
-            disabled={!text.trim()}
-          >
-            등록 내용 확인
-          </button>
+          <p style={{
+  fontSize: "12px",
+  color: "#64748b",
+  margin: "8px 0 16px",
+}}>
+  성적표를 붙여넣으면 자동으로 분석됩니다.
+  아래 등록 예정 과목을 확인해 주세요.
+</p>
 
           {suggestions.length > 0 && (
             <div style={{
@@ -457,14 +496,21 @@ const rows = sheets[0]?.data ?? [];
                 </div>
               ))}
 
-              <button
-                type="button"
-                className="cp-primary"
-                disabled={errors.length > 0}
-                onClick={handleImport}
-              >
-                {preview.length}개 과목 일괄 등록
-              </button>
+              {errors.length > 0 && preview.length > 0 && (
+  <p style={{ color: "#b45309", fontSize: "13px" }}>
+    정상 인식된 {preview.length}개 과목만 등록됩니다.
+    오류가 있는 과목은 등록되지 않습니다.
+  </p>
+)}
+
+<button
+  type="button"
+  className="cp-primary"
+  disabled={preview.length === 0}
+  onClick={handleImport}
+>
+  {preview.length}개 과목 일괄 등록
+</button>
             </div>
           )}
 

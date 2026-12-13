@@ -148,6 +148,21 @@ export function parseBulkCourses(
       year = columns[header.year] || year;
       term = columns[header.term] || term;
       rawGrade = columns[header.grade] ?? "";
+       } else if (
+      columns.length === 6 &&
+      /^\d{4}(학년도|년도|년)?$/.test(columns[0]) &&
+      TERMS.some(
+        (item) => item === normalizeTerm(columns[1])
+      )
+    ) {
+      [
+        year,
+        term,
+        name,
+        categoryName,
+        credits,
+        rawGrade,
+      ] = columns;
     } else if (columns.length === 6) {
       [
         name,
