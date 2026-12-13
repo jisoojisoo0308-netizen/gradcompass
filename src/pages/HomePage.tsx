@@ -1,3 +1,5 @@
+import PremiumGate from "../components/PremiumGate";
+import { useState } from "react";
 import { checkRequiredCourses } from "../utils/requiredCourses";
 import { getTransferCredits } from "../utils/transferCredits";
 import { Link } from "react-router-dom";
@@ -535,7 +537,71 @@ const graduationStatus =
     targetGpa !== undefined &&
     targetGpa > 0 &&
     targetGpa <= maxGpa;
+const missingCreditCategories = (
+  requirement.value?.categories ?? []
+)
+  .map((category) => {
+    const earned = sumEarnedCredits(
+      courses.value,
+      category.id
+    );
 
+    return {
+      id: category.id,
+      name: category.name,
+      shortage: Math.max(
+        0,
+        category.requiredCredits - earned
+      ),
+    };
+  })
+  .filter((category) => category.shortage > 0)
+  .sort((a, b) => b.shortage - a.shortage);
+  const [remainingSemesters, setRemainingSemesters] =
+  useState(4);
+
+const remainingCredits = Math.max(
+  0,
+  requiredCredits - earnedCredits
+);
+
+const recommendedCredits = Math.ceil(
+  remainingCredits / remainingSemesters
+);
+const graduationRisks = [
+  {
+    title: "총 졸업학점 부족",
+    description: `${remainingCredits}학점 추가 이수가 필요합니다.`,
+    active: requiredCredits > 0 && remainingCredits > 0,
+    level: "warning",
+    path: "/courses",
+  },
+  {
+    title: "영역별 이수 학점 부족",
+    description: missingCreditCategories
+      .map((category) =>
+        `${category.name} ${category.shortage}학점`
+      )
+      .join(", "),
+    active: missingCreditCategories.length > 0,
+    level: "warning",
+    path: "/status",
+  },
+  {
+    title: "필수 과목 미이수",
+    description: requiredCourseResult.missing.join(", "),
+    active: requiredCourseResult.missing.length > 0,
+    level: "danger",
+    path: "/courses",
+  },
+  {
+    title: "학기당 이수 부담",
+    description: `남은 학기마다 평균 ${recommendedCredits}학점 이수가 필요합니다.`,
+    active: recommendedCredits > 18,
+    level: "danger",
+    path: "/requirements",
+  },
+].filter((risk) => risk.active);
   const storageError = [
     courses.error,
     requirement.error,
@@ -651,12 +717,12 @@ const graduationStatus =
           </span>
 
           <h1>
-            나의 대학생활, 졸업까지 한눈에
+            나의 졸업 대시보드
           </h1>
 
           <p>
-            학점부터 성적, 자격증, 졸업인증,
-            일정까지 한 곳에서 관리하세요.
+            학점, 성적, 졸업요건을 확인하고
+나에게 필요한 다음 학업 계획을 세워보세요.
           </p>
         </div>
 
@@ -738,7 +804,168 @@ const graduationStatus =
       )}
 
       {/* 핵심 지표 */}
+<section className="gc-main-progress">
+  <div className="gc-main-progress-header">
+    <div>
+      <span className="gc-section-label">
+        GRADUATION PROGRESS
+      </span>
+      <h2>나의 졸업학점 진행률</h2>
+    </div>
 
+    <Link to="/status" className="gc-detail-link">
+      상세 현황 →
+    </Link>
+  </div>
+
+  {requiredCredits > 0 ? (
+    <>
+      <div className="gc-progress-overview">
+        <div className="gc-progress-ring">
+          <svg viewBox="0 0 120 120">
+            <circle
+              cx="60"
+              cy="60"
+              r="50"
+              fill="none"
+              stroke="#e0e7ff"
+              strokeWidth="10"
+            />
+            <circle
+              cx="60"
+              cy="60"
+              r="50"
+              fill="none"
+              stroke="#4f46e5"
+              strokeWidth="10"
+              strokeLinecap="round"
+              strokeDasharray={`${Math.min(100, creditProgress.percent) * 3.14159} 314.159`}
+              transform="rotate(-90 60 60)"
+            />
+          </svg>
+
+          <div className="gc-ring-label">
+            <strong>{creditProgress.percent}%</strong>
+            <span>학점 달성률</span>
+          </div>
+        </div>
+
+        <div className="gc-progress-info">
+          <h3>
+            {earnedCredits >= requiredCredits
+              ? "총 졸업학점을 충족했어요!"
+              : `졸업까지 ${Math.max(
+                  0,
+                  requiredCredits - earnedCredits
+                )}학점 남았어요`}
+          </h3>
+
+          <p>
+            현재까지의 이수 학점을 확인하고
+            남은 학업 계획을 세워보세요.
+          </p>
+
+          <div className="gc-progress-stats">
+            <div>
+              <span>이수 학점</span>
+              <strong>{earnedCredits}</strong>
+            </div>
+
+            <div>
+              <span>필요 학점</span>
+              <strong>{requiredCredits}</strong>
+            </div>
+
+            <div>
+              <span>부족 학점</span>
+              <strong>
+                {Math.max(
+                  0,
+                  requiredCredits - earnedCredits
+                )}
+              </strong>
+            </div>
+          </div>
+        </div>
+      </div>
+    </>
+  ) : (
+    <div className="gc-progress-empty">
+      <h3>아직 졸업요건이 설정되지 않았어요.</h3>
+      <p>졸업요건을 설정하면 학점 진행률을 확인할 수 있어요.</p>
+      <Link to="/requirements">
+        졸업요건 설정하기 →
+      </Link>
+    </div>
+  )}
+</section>
+<section className="gc-action-section">
+  <div className="gc-action-heading">
+    <h2>지금 해야 할 일</h2>
+    <p>나의 학업 현황에 따른 추천 행동</p>
+  </div>
+
+  <div className="gc-action-grid">
+    <Link
+      to={requiredCredits > 0 ? "/courses" : "/requirements"}
+      className="gc-action-card"
+    >
+      <span className="gc-action-tag">학점 관리</span>
+
+      <strong>
+        {requiredCredits <= 0
+          ? "졸업요건 먼저 설정하기"
+          : earnedCredits < requiredCredits
+          ? "부족한 학점 채우기"
+          : "이수 과목 확인하기"}
+      </strong>
+
+      <p>
+        {requiredCredits <= 0
+          ? "나에게 맞는 졸업 기준을 설정하세요."
+          : earnedCredits < requiredCredits
+          ? `${requiredCredits - earnedCredits}학점의 추가 이수가 필요해요.`
+          : "등록한 과목과 학점을 확인하세요."}
+      </p>
+
+      <span className="gc-action-arrow">→</span>
+    </Link>
+
+    <Link to="/goal" className="gc-action-card">
+      <span className="gc-action-tag">성적 관리</span>
+
+      <strong>
+        {targetGpa === undefined
+          ? "목표 평점 설정하기"
+          : currentGpa === null
+          ? "현재 성적 등록하기"
+          : currentGpa >= targetGpa
+          ? "목표 평점 유지하기"
+          : "목표 평점 달성하기"}
+      </strong>
+
+      <p>
+        {targetGpa === undefined
+          ? "원하는 졸업 평점을 설정해 보세요."
+          : `목표 평점 ${targetGpa.toFixed(2)}점`}
+      </p>
+
+      <span className="gc-action-arrow">→</span>
+    </Link>
+
+    <Link to="/status" className="gc-action-card">
+      <span className="gc-action-tag">졸업 관리</span>
+
+      <strong>졸업요건 점검하기</strong>
+
+      <p>
+        학점 외 필수 졸업 조건도 확인하세요.
+      </p>
+
+      <span className="gc-action-arrow">→</span>
+    </Link>
+  </div>
+</section>
       <div className="gc-summary-grid">
 
         <section className="gc-card gc-metric">
@@ -746,6 +973,7 @@ const graduationStatus =
             <div className="gc-icon-box purple">
               <Icon name="chart" />
             </div>
+
             <span>현재 평균 평점</span>
           </div>
 
@@ -794,35 +1022,7 @@ const graduationStatus =
           </Link>
         </section>
 
-        <section className="gc-card gc-metric">
-          <div className="gc-metric-heading">
-            <div className="gc-icon-box blue">
-              <Icon name="graduation" />
-            </div>
-            <span>졸업 학점 충족률</span>
-          </div>
-
-          <div className="gc-big-number">
-            {creditProgress.applicable
-              ? `${creditProgress.percent}%`
-              : "-"}
-          </div>
-
-          <ProgressBar
-            value={creditProgress.percent}
-            color="#2563eb"
-          />
-
-          <p className="gc-muted">
-            {earnedCredits} /{" "}
-            {requiredCredits || "-"}학점
-          </p>
-
-          <Link className="gc-link" to="/status">
-            졸업 현황 확인
-            <Icon name="arrow" size={14} />
-          </Link>
-        </section>
+        
 
 <section
   className="gc-card gc-metric"
@@ -930,7 +1130,125 @@ const graduationStatus =
       </section>
 
       {/* 그래프와 학점 현황 */}
+      <PremiumGate
+  title="졸업 위험 요소 정밀 진단"
+  description="졸업을 방해하는 위험 요소를 분석하고 우선적으로 해결해야 할 항목을 확인하세요."
+>
+      <section className="gc-card gc-risk-section">
+  <div className="gc-risk-header">
+    <div>
+      <h2>졸업 위험 요소 진단</h2>
+      <p className="gc-muted">
+        현재 등록된 학업 정보를 바탕으로
+        졸업 준비 상태를 분석합니다.
+      </p>
+    </div>
 
+    {requiredCredits > 0 && (
+      <span
+        className={`gc-risk-count ${
+          graduationRisks.length === 0
+            ? "safe"
+            : "warning"
+        }`}
+      >
+        {graduationRisks.length === 0
+          ? "이상 없음"
+          : `${graduationRisks.length}개 관리 필요`}
+      </span>
+    )}
+  </div>
+
+  {requiredCredits <= 0 ? (
+    <div className="gc-risk-empty">
+      <p>정확한 분석을 위해 졸업요건을 설정해 주세요.</p>
+      <Link to="/requirements">
+        졸업요건 설정하기 →
+      </Link>
+    </div>
+  ) : graduationRisks.length === 0 ? (
+    <div className="gc-risk-safe">
+      <strong>현재 학점 및 필수 과목 위험 요소 없음</strong>
+      <p>
+        자격증, 졸업인증 등 기타 졸업요건도
+        확인해 주세요.
+      </p>
+    </div>
+  ) : (
+    <div className="gc-risk-list">
+      {graduationRisks.map((risk) => (
+        <Link
+          to={risk.path}
+          key={risk.title}
+          className={`gc-risk-item ${risk.level}`}
+        >
+          <div className="gc-risk-content">
+            <span className="gc-risk-label">
+              {risk.level === "danger"
+                ? "우선 관리"
+                : "관리 필요"}
+            </span>
+
+            <strong>{risk.title}</strong>
+            <p>{risk.description}</p>
+          </div>
+
+                   <span className="gc-risk-arrow">→</span>
+        </Link>
+      ))}
+    </div>
+  )}
+</section>
+</PremiumGate>
+
+<PremiumGate
+  title="맞춤형 학업 전략"
+  description="나의 이수 학점과 졸업요건을 분석하여 부족한 학점과 필수 과목을 확인하세요."
+>
+<section className="gc-card gc-study-plan">
+  <h2>맞춤형 학업 계획</h2>
+  <p className="gc-muted">
+    현재 학업 데이터를 기반으로 분석한
+    우선 관리 항목입니다.
+  </p>
+
+  {!requirement.value ? (
+    <p>졸업요건을 먼저 설정해 주세요.</p>
+  ) : (
+    <>
+      {missingCreditCategories.map((category) => (
+        <div
+          className="gc-study-item"
+          key={category.id}
+        >
+          <div>
+            <strong>{category.name}</strong>
+            <p>
+              {category.shortage}학점 추가 이수 필요
+            </p>
+          </div>
+          <Link to="/courses">과목 관리 →</Link>
+        </div>
+      ))}
+
+      {requiredCourseResult.missing.map((name) => (
+        <div className="gc-study-item" key={name}>
+          <div>
+            <strong>{name}</strong>
+            <p>필수 과목 미이수</p>
+          </div>
+          <Link to="/courses">이수 관리 →</Link>
+        </div>
+      ))}
+
+      {missingCreditCategories.length === 0 &&
+        requiredCourseResult.missing.length === 0 && (
+          <p>등록된 영역별 학점 및 필수 과목 요건을 충족했습니다.</p>
+        )}
+    </>
+  )}
+</section>
+</PremiumGate>
       <div className="gc-analysis-grid">
 
         <section className="gc-card">
@@ -1113,7 +1431,94 @@ const graduationStatus =
             </>
           )}
         </section>
+<PremiumGate
+  title="학기별 맞춤 졸업 로드맵"
+  description="남은 학기와 필요 학점을 분석하여 효율적인 학기별 이수 계획을 설계하세요."
+>
+<section className="gc-card gc-semester-plan">
+  <h2>남은 학기별 학업 계획</h2>
 
+  <p className="gc-muted">
+    남은 학기를 선택하고 권장 이수 학점을 확인하세요.
+  </p>
+
+  {requiredCredits > 0 ? (
+    <>
+      <div className="gc-semester-select">
+        <label htmlFor="remaining-semesters">
+          남은 학기 수
+        </label>
+
+        <select
+          id="remaining-semesters"
+          value={remainingSemesters}
+          onChange={(e) =>
+            setRemainingSemesters(Number(e.target.value))
+          }
+        >
+          {Array.from({ length: 8 }, (_, i) => i + 1).map(
+            (count) => (
+              <option key={count} value={count}>
+                {count}학기
+              </option>
+            )
+          )}
+        </select>
+      </div>
+
+      <div className="gc-semester-result">
+        <span>학기당 권장 이수 학점</span>
+        <strong>{recommendedCredits}학점</strong>
+
+        <p>
+          남은 {remainingCredits}학점을
+          {" "}{remainingSemesters}학기에 나누어
+          이수하는 계획입니다.
+        </p>
+      </div>
+
+      {recommendedCredits > 18 && (
+        <div className="gc-plan-warning">
+          학기당 필요한 학점이 많습니다.
+          학교의 최대 수강 가능 학점과
+          계절학기 활용 여부를 확인하세요.
+        </div>
+      )}
+
+      <div className="gc-semester-list">
+        {Array.from(
+          { length: remainingSemesters },
+          (_, i) => {
+            const credits =
+              Math.floor(
+                remainingCredits / remainingSemesters
+              ) +
+              (i < remainingCredits % remainingSemesters
+                ? 1
+                : 0);
+
+            return (
+              <div className="gc-semester-row" key={i}>
+                <span>남은 {i + 1}번째 학기</span>
+                <strong>{credits}학점</strong>
+              </div>
+            );
+          }
+        )}
+      </div>
+
+      <p className="gc-muted">
+        ※ 총 졸업학점을 기준으로 계산한 참고용 계획입니다.
+        필수 과목과 영역별 졸업요건은 별도로 확인해야 합니다.
+      </p>
+    </>
+  ) : (
+    <Link to="/requirements">
+      졸업요건 먼저 설정하기 →
+    </Link>
+  )}
+</section>
+</PremiumGate>
         <section className="gc-card">
           <div className="gc-section-heading">
             <div>
