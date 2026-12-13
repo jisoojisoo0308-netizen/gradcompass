@@ -1,3 +1,4 @@
+import type { BulkDraft } from "../utils/bulkCourses";
 import readXlsxFile from "read-excel-file/browser";
 import { useState, useEffect } from "react";
 import type {
@@ -40,18 +41,18 @@ export default function BulkCourseImport({
   const [open, setOpen] = useState(false);
   const [text, setText] = useState("");
   const [preview, setPreview] = useState<Course[]>([]);
+  const [drafts, setDrafts] = useState<BulkDraft[]>([]);
+
+const [overrides, setOverrides] = useState<
+  Record<number, Partial<BulkDraft>>
+>({});
   const [errors, setErrors] = useState<string[]>([]);
   const [suggestions, setSuggestions] = useState<string[]>([]);
   const [message, setMessage] = useState("");
 
-  const [year, setYear] = useState(
-    String(new Date().getFullYear())
-  );
+  const [year, setYear] = useState("");
 
-  const [term, setTerm] = useState(
-    new Date().getMonth() >= 8 ? "2학기" : "1학기"
-  );
-
+  const [term, setTerm] = useState("");
   const [defaultCategory, setDefaultCategory] =
     useState("");
 const [showOptions, setShowOptions] = useState(false);
@@ -60,7 +61,9 @@ const [showOptions, setShowOptions] = useState(false);
   `2026,2학기,경영정보론,${categories[0]?.name ?? ""},3,B+`;
 
   const clearPreview = () => {
+    setOverrides({});
     setPreview([]);
+    setDrafts([]);
     setErrors([]);
     setSuggestions([]);
     setMessage("");
@@ -77,6 +80,7 @@ const [showOptions, setShowOptions] = useState(false);
         term,
         profile,
         defaultCategory,
+        overrides,
       }
     );
   const handleFileUpload = async (file: File) => {
@@ -123,10 +127,12 @@ const rows = sheets[0]?.data ?? [];
           term,
           profile,
           defaultCategory,
+          overrides,
         }
       );
 
       setPreview(result.courses);
+      setDrafts(result.drafts);
       setErrors(result.errors);
       setSuggestions(result.suggestions);
 
@@ -142,6 +148,7 @@ const rows = sheets[0]?.data ?? [];
     useEffect(() => {
     if (!text.trim()) {
       setPreview([]);
+      setDrafts([]);
       setErrors([]);
       setSuggestions([]);
       return;
@@ -158,31 +165,56 @@ const rows = sheets[0]?.data ?? [];
           term,
           profile,
           defaultCategory,
+          overrides,
         }
       );
 
       setPreview(result.courses);
+      setDrafts(result.drafts);
       setErrors(result.errors);
       setSuggestions(result.suggestions);
     }, 500);
 
     return () => window.clearTimeout(timer);
   }, [
-    text,
-    year,
-    term,
-    defaultCategory,
-    categories,
-    scale,
-    existing,
-    profile,
-  ]);
-  
+  text,
+  year,
+  term,
+  defaultCategory,
+  categories,
+  scale,
+  existing,
+  profile,
+  overrides,
+]);
+useEffect(() => {
+  if (
+    drafts.some(
+      (draft) => !draft.year || !draft.term
+    )
+  ) {
+    setShowOptions(true);
+  }
+}, [drafts]);
+  const updateDraft = (
+  line: number,
+  field: keyof Omit<BulkDraft, "line">,
+  value: string
+) => {
+  setOverrides((prev) => ({
+    ...prev,
+    [line]: {
+      ...prev[line],
+      [field]: value,
+    },
+  }));
+};
   const handleImport = () => {
     const result = parse();
 
     setErrors(result.errors);
     setPreview(result.courses);
+    setDrafts(result.drafts);
     setSuggestions(result.suggestions);
 
     if (result.courses.length === 0) return;
@@ -206,14 +238,21 @@ const rows = sheets[0]?.data ?? [];
 }
 
     if (onImport(result.courses)) {
-      setText("");
-      clearPreview();
-      setMessage(
-        `${result.courses.length}개 과목이 등록되었습니다.`
-      );
-    } else {
-      setMessage("저장에 실패했습니다.");
-    }
+  if (result.errors.length === 0) {
+    setText("");
+    clearPreview();
+    setMessage(
+      `${result.courses.length}개 과목이 등록되었습니다.`
+    );
+  } else {
+    setMessage(
+      `${result.courses.length}개 과목이 등록되었습니다. ` +
+      `나머지 과목은 수정 후 등록해 주세요.`
+    );
+  }
+} else {
+  setMessage("저장에 실패했습니다.");
+}
   };
 
   return (
@@ -266,7 +305,6 @@ const rows = sheets[0]?.data ?? [];
                 value={year}
                 onChange={(e) => {
                   setYear(e.target.value);
-                  clearPreview();
                 }}
                 style={{
                   display: "block",
@@ -282,13 +320,13 @@ const rows = sheets[0]?.data ?? [];
                 value={term}
                 onChange={(e) => {
                   setTerm(e.target.value);
-                  clearPreview();
                 }}
                 style={{
                   display: "block",
                   padding: "10px",
                 }}
               >
+                <option value="">학기 선택</option>
                 {TERMS.map((item) => (
                   <option key={item} value={item}>
                     {item}
@@ -303,8 +341,7 @@ const rows = sheets[0]?.data ?? [];
           <select
             value={defaultCategory}
             onChange={(e) => {
-              setDefaultCategory(e.target.value);
-              clearPreview();
+            setDefaultCategory(e.target.value);
             }}
             style={{
               padding: "10px",
@@ -467,7 +504,124 @@ const rows = sheets[0]?.data ?? [];
               ))}
             </div>
           )}
+{errors.length > 0 && (
+  <div className="bulk-preview">
+    <h4>확인이 필요한 과목 수정</h4>
 
+    {drafts
+      .filter((draft) =>
+        errors.some((error) =>
+          error.startsWith(`${draft.line}행`)
+        )
+      )
+      .map((draft) => (
+        <div
+          key={draft.line}
+          style={{
+            display: "grid",
+            gap: "10px",
+            padding: "16px",
+            border: "1px solid #e2e8f0",
+            borderRadius: "12px",
+            marginBottom: "12px",
+          }}
+        >
+          <strong>{draft.line}행 · {draft.name}</strong>
+
+          <label>
+            과목명
+            <input
+              value={overrides[draft.line]?.name ?? draft.name}
+              onChange={(e) =>
+                updateDraft(draft.line, "name", e.target.value)
+              }
+            />
+          </label>
+
+          <label>
+            이수 구분
+            <select
+              value={
+                overrides[draft.line]?.categoryName ??
+                draft.categoryName
+              }
+              onChange={(e) =>
+                updateDraft(
+                  draft.line,
+                  "categoryName",
+                  e.target.value
+                )
+              }
+            >
+              <option value="">이수 구분 선택</option>
+              {categories.map((category) => (
+                <option
+                  key={category.id}
+                  value={category.name}
+                >
+                  {category.name}
+                </option>
+              ))}
+            </select>
+          </label>
+
+          <label>
+            학점
+            <input
+              type="number"
+              step="0.5"
+              min="0"
+              value={
+                overrides[draft.line]?.credits ??
+                draft.credits
+              }
+              onChange={(e) =>
+                updateDraft(draft.line, "credits", e.target.value)
+              }
+            />
+          </label>
+
+          <label>
+            학년도
+            <input
+              type="number"
+              value={overrides[draft.line]?.year ?? draft.year}
+              onChange={(e) =>
+                updateDraft(draft.line, "year", e.target.value)
+              }
+            />
+          </label>
+
+          <label>
+            학기
+            <select
+              value={overrides[draft.line]?.term ?? draft.term}
+              onChange={(e) =>
+                updateDraft(draft.line, "term", e.target.value)
+              }
+            >
+              <option value="">학기 선택</option>
+              {TERMS.map((item) => (
+                <option key={item} value={item}>
+                  {item}
+                </option>
+              ))}
+            </select>
+          </label>
+
+          <label>
+            성적
+            <input
+              value={overrides[draft.line]?.grade ?? draft.grade}
+              onChange={(e) =>
+                updateDraft(draft.line, "grade", e.target.value)
+              }
+            />
+          </label>
+        </div>
+      ))}
+  </div>
+)}
           {preview.length > 0 && (
             <div className="bulk-preview">
               <strong>

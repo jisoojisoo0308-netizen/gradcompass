@@ -9,8 +9,17 @@ import { TERMS } from "../data/categories";
 import { searchCatalogCourses } from "../data/courseCatalog";
 import { validateCourse } from "./validate";
 import type { CourseInput } from "./validate";
-
+export interface BulkDraft {
+  line: number;
+  name: string;
+  credits: string;
+  categoryName: string;
+  year: string;
+  term: string;
+  grade: string;
+}
 interface BulkOptions {
+  overrides?: Record<number, Partial<BulkDraft>>;
   year?: string;
   term?: string;
   profile?: UserProfile;
@@ -136,7 +145,7 @@ export function parseBulkCourses(
   const courses: Course[] = [];
   const errors: string[] = [];
   const suggestions: string[] = [];
-
+const drafts: BulkDraft[] = [];
  const lines = text
   .replace(/^\uFEFF/, "")
   .replace(/\r\n?/g, "\n")
@@ -222,30 +231,50 @@ if (
     }
 
     year = year
-      .replace(/학년도|년도|년/g, "")
-      .trim();
+    const override = options.overrides?.[index + 1];
 
-    term = normalizeTerm(term);
+if (override) {
+  name = override.name ?? name;
+  credits = override.credits ?? credits;
+  categoryName = override.categoryName ?? categoryName;
+  year = override.year ?? year;
+  term = override.term ?? term;
+  rawGrade = override.grade ?? rawGrade;
+}
+
+year = year
+  .replace(/학년도|년도|년/g, "")
+  .trim();
+
+term = normalizeTerm(term);
 
     credits = credits
       .replace(/학점/g, "")
+      .replace(/\s+/g, "")
+      .replace(/．/g, ".")
       .trim();
-credits = credits
-  .replace(/학점/g, "")
-  .replace(/\s+/g, "")
-  .replace(/．/g, ".")
-  .trim();
+
     const grade = rawGrade
-  .trim()
-  .toUpperCase()
-  .replace(/\s+/g, "")
-  .replace(/＋/g, "+")
-  .replace(/－/g, "-")
-  .replace(/^([ABCD])O$/, "$10")
-  .replace(/^([ABCD])$/, "$10")
-  .replace(/^PASS$/, "P")
-  .replace(/^NONPASS$/, "NP")
-  .replace(/^N\/P$/, "NP");
+      .trim()
+      .toUpperCase()
+      .replace(/\s+/g, "")
+      .replace(/＋/g, "+")
+      .replace(/－/g, "-")
+      .replace(/^([ABCD])O$/, "$10")
+      .replace(/^([ABCD])$/, "$10")
+      .replace(/^PASS$/, "P")
+      .replace(/^NONPASS$/, "NP")
+      .replace(/^N\/P$/, "NP");
+
+    drafts.push({
+      line: index + 1,
+      name,
+      credits,
+      categoryName,
+      year,
+      term,
+      grade,
+    });
     let category = categories.find(
       (item) =>
         normalize(item.name) === normalize(categoryName) ||
@@ -372,5 +401,5 @@ credits = credits
     });
   });
 
-  return { courses, errors, suggestions };
+  return { courses, errors, suggestions, drafts };
 }
