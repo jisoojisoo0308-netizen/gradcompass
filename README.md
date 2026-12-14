@@ -36,7 +36,7 @@ GradCompass는 대학생의 졸업 준비와 학업 계획을 효율적으로 �
 - CSS
 - LocalStorage
 - GitHub
-- Netlify
+- Vercel
 
 ## 실행 방법
 
