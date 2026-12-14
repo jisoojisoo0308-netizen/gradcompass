@@ -1,6 +1,7 @@
 import type { BulkDraft } from "../utils/bulkCourses";
 import readXlsxFile from "read-excel-file/browser";
 import { useState, useEffect } from "react";
+import { createWorker } from "tesseract.js";
 import type {
   Course,
   Category,
@@ -38,6 +39,11 @@ export default function BulkCourseImport({
 
   const profile = settings.value.profile;
 
+  const [busy, setBusy] = useState(false);
+  const [progress, setProgress] = useState(0);
+  const [ocrRaw, setOcrRaw] = useState("");
+  const [ocrReview, setOcrReview] = useState(false);
+  const [ocrConfirmed, setOcrConfirmed] = useState(false);
   const [open, setOpen] = useState(false);
   const [text, setText] = useState("");
   const [preview, setPreview] = useState<Course[]>([]);
@@ -84,12 +90,55 @@ const [showOptions, setShowOptions] = useState(false);
       }
     );
   const handleFileUpload = async (file: File) => {
+    if (busy) return;
+    setBusy(true);
+    setProgress(0);
+    setOcrRaw("");
+    setOcrReview(false);
+    setOcrConfirmed(false);
+    setText("");
     clearPreview();
 
     try {
       let content = "";
 
-      if (file.name.toLowerCase().endsWith(".xlsx")) {
+      if (/\.(png|jpe?g|webp)$/i.test(file.name)) {
+        if (file.size > 15 * 1024 * 1024) {
+          setMessage("15MB 이하의 이미지를 선택해 주세요.");
+          return;
+        }
+        setOcrReview(true);
+        setYear("");
+        setTerm("");
+        setDefaultCategory("");
+        setShowOptions(true);
+        const worker = await createWorker("kor+eng", 1, {
+          logger: (m) => {
+            if (m.status === "recognizing text") {
+              setProgress(Math.round(m.progress * 100));
+            }
+          },
+        });
+        try {
+          const { data } = await worker.recognize(file);
+          setOcrRaw(data.text);
+          const rows: string[] = [];
+          for (const line of data.text.split(/\r?\n/)) {
+            const normalized = line.trim().replace(/＋/g, "+").replace(/−/g, "-");
+            const match = normalized.match(/^(.+?)\s+(\d(?:\.\d)?)\s+([ABCD][+0-]?|F|NP|P)$/i);
+            if (!match) continue;
+            const [, name, credits, grade] = match;
+            if (Number(credits) > 6 || !/[가-힣a-z]/i.test(name)) continue;
+            if (name.includes(",")) continue;
+            rows.push(`${name.trim()},${credits},${grade.toUpperCase()}`);
+          }
+          setText(rows.join("\n"));
+          setMessage(rows.length ? `이미지에서 ${rows.length}개 후보를 찾았습니다. 원본과 비교하고 학년도·학기를 선택하세요.` : "자동 추출된 과목이 없습니다. 아래 인식 원문을 참고해 입력하거나 더 선명한 이미지를 선택하세요.");
+        } finally {
+          await worker.terminate();
+        }
+        return;
+      } else if (file.name.toLowerCase().endsWith(".xlsx")) {
        const sheets = await readXlsxFile(file);
 const rows = sheets[0]?.data ?? [];
 
@@ -111,7 +160,7 @@ const rows = sheets[0]?.data ?? [];
           content = new TextDecoder("euc-kr").decode(buffer);
         }
       } else {
-        setMessage("엑셀(.xlsx) 또는 CSV 파일을 선택해 주세요.");
+        setMessage("XLSX, CSV, TXT 또는 PNG, JPG, WEBP 파일을 선택해 주세요.");
         return;
       }
 
@@ -127,7 +176,7 @@ const rows = sheets[0]?.data ?? [];
           term,
           profile,
           defaultCategory,
-          overrides,
+          overrides: {},
         }
       );
 
@@ -141,8 +190,10 @@ const rows = sheets[0]?.data ?? [];
       );
     } catch {
       setMessage(
-        "파일을 읽지 못했습니다. 파일 형식을 확인해 주세요."
+        "파일을 읽지 못했습니다. 파일 형식 또는 OCR 언어 데이터 연결을 확인해 주세요."
       );
+    } finally {
+      setBusy(false);
     }
   };
     useEffect(() => {
@@ -210,6 +261,7 @@ useEffect(() => {
   }));
 };
   const handleImport = () => {
+    if (busy || (ocrReview && (!ocrConfirmed || !year || !term))) return;
     const result = parse();
 
     setErrors(result.errors);
@@ -304,6 +356,7 @@ useEffect(() => {
                 type="number"
                 value={year}
                 onChange={(e) => {
+                  setOcrConfirmed(false);
                   setYear(e.target.value);
                 }}
                 style={{
@@ -319,6 +372,7 @@ useEffect(() => {
               <select
                 value={term}
                 onChange={(e) => {
+                  setOcrConfirmed(false);
                   setTerm(e.target.value);
                 }}
                 style={{
@@ -341,7 +395,8 @@ useEffect(() => {
           <select
             value={defaultCategory}
             onChange={(e) => {
-            setDefaultCategory(e.target.value);
+            setOcrConfirmed(false);
+                  setDefaultCategory(e.target.value);
             }}
             style={{
               padding: "10px",
@@ -376,15 +431,15 @@ useEffect(() => {
             <strong>성적표 파일로 한 번에 등록</strong>
 
             <p>
-              학교 포털에서 내려받은 엑셀 또는 CSV
-              성적표를 선택하세요.
+              학교 포털 성적표 파일 또는 에브리타임 학점계산기 캡처를 선택하세요. 이미지 한 장에는 한 학기만 담아 주세요.
             </p>
 
             <label className="bulk-upload-button">
               성적표 파일 선택
               <input
                 type="file"
-                accept=".xlsx,.csv,.txt"
+                accept=".xlsx,.csv,.txt,.png,.jpg,.jpeg,.webp"
+                disabled={busy}
                 hidden
                 onChange={(e) => {
                   const file = e.target.files?.[0];
@@ -399,11 +454,25 @@ useEffect(() => {
             </label>
 
             <small>
-              XLSX · CSV · TXT 지원
+              XLSX · CSV · TXT · PNG · JPG · WEBP 지원
               / 파일은 외부 서버로 전송되지 않습니다.
             </small>
           </div>
 
+          {busy && <p role="status">파일 분석 중… {progress}%</p>}
+          {ocrReview && !busy && (
+            <div className="bulk-format">
+              <p>이미지 인식은 일부 과목을 누락하거나 잘못 읽을 수 있습니다. 원본과 모든 과목을 비교하세요.</p>
+              <details>
+                <summary>OCR 인식 원문 보기</summary>
+                <pre style={{ whiteSpace: "pre-wrap", overflowWrap: "anywhere" }}>{ocrRaw}</pre>
+              </details>
+              <label>
+                <input type="checkbox" checked={ocrConfirmed} onChange={(e) => setOcrConfirmed(e.target.checked)} />
+                원본과 과목명·학점·성적 및 학년도·학기를 비교했습니다.
+              </label>
+            </div>
+          )}
           <h4>또는 성적표 복사·붙여넣기</h4>
 
           <div className="bulk-format">
@@ -434,7 +503,8 @@ useEffect(() => {
               type="button"
               className="cp-secondary"
               onClick={() => {
-                setText(example);
+                setOcrConfirmed(false);
+                  setText(example);
                 clearPreview();
               }}
             >
@@ -445,7 +515,8 @@ useEffect(() => {
               type="button"
               className="cp-secondary"
               onClick={() => {
-                setText("");
+                setOcrConfirmed(false);
+                  setText("");
                 clearPreview();
               }}
             >
@@ -455,10 +526,12 @@ useEffect(() => {
 
           <textarea
             rows={8}
+            disabled={busy}
             value={text}
             placeholder={example}
             onChange={(e) => {
-              setText(e.target.value);
+              setOcrConfirmed(false);
+                  setText(e.target.value);
               clearPreview();
             }}
           />
@@ -674,7 +747,7 @@ useEffect(() => {
 <button
   type="button"
   className="cp-primary"
-  disabled={preview.length === 0}
+  disabled={busy || preview.length === 0 || (ocrReview && (!ocrConfirmed || !year || !term))}
   onClick={handleImport}
 >
   {preview.length}개 과목 일괄 등록
