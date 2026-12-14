@@ -31,6 +31,7 @@ import type {
 } from "../types";
 
 import "./HomePage.css";
+import "./HomePage.compact.css";
 
 const TERM_ORDER: Term[] = [
   "1학기",
@@ -615,177 +616,24 @@ const graduationRisks = [
   return (
   <div className="gc-dashboard">
 
-    {requiredCourseResult.total > 0 && (
-      <section
-        style={{
-          padding: "24px",
-          marginBottom: "20px",
-          border: "1px solid #e5e7eb",
-          borderRadius: "16px",
-        }}
-      >
-        <h3>필수 과목 이수 현황</h3>
-
-        <strong
-          style={{
-            fontSize: "28px",
-            color: "#6366f1",
-          }}
-        >
-          {requiredCourseResult.completedCount}
-          {" / "}
-          {requiredCourseResult.total}
-        </strong>
-
-        <p>
-          {requiredCourseResult.satisfied
-            ? "등록된 필수 과목을 모두 이수했습니다."
-            : `아직 ${requiredCourseResult.missingCount}개의 필수 과목이 남아 있습니다.`}
-        </p>
-
-        {!requiredCourseResult.satisfied && (
-          <p>
-            미이수 과목:{" "}
-            {requiredCourseResult.missing.join(", ")}
-          </p>
-        )}
+    <section className="gc-hero gc-compact-hero">
+      <div className="gc-hero-content">
+        <h1>나의 졸업 대시보드</h1>
+        <p>학업 현황과 다음 목표를 한눈에 확인하세요.</p>
+      </div>
+    </section>
+    <section className="gc-quick-metrics" aria-label="핵심 학업 지표">
+      <Link to="/courses"><span>이수 학점</span><strong>{earnedCredits}<small>학점</small></strong></Link>
+      <Link to="/status"><span>부족 학점</span><strong>{requiredCredits > 0 ? remainingCredits : "—"}<small>{requiredCredits > 0 ? "학점" : "미설정"}</small></strong></Link>
+      <Link to="/goal"><span>평균 평점</span><strong>{currentGpa === null ? "—" : currentGpa.toFixed(2)}<small> / {maxGpa}</small></strong></Link>
+    </section>
+    {(!requirement.value || courses.value.length === 0) && (
+      <section className="gc-start-panel">
+        <h2>학업 관리 시작하기</h2>
+        <Link to="/requirements">1. 대학별 졸업요건 {requirement.value ? "확인" : "설정"} →</Link>
+        <Link to="/courses">2. 성적표 불러오기 및 과목 관리 →</Link>
       </section>
     )}
-{extraConditions.length > 0 && (
-  <section
-    style={{
-      padding: "24px",
-      marginBottom: "20px",
-      border: "1px solid #e5e7eb",
-      borderRadius: "16px",
-    }}
-  >
-    <h3>기타 졸업 조건</h3>
-
-    <strong
-      style={{
-        fontSize: "28px",
-        color: "#6366f1",
-      }}
-    >
-      {extraConditions.length -
-        missingExtraConditions.length}
-      {" / "}
-      {extraConditions.length}
-    </strong>
-
-    <p>
-      {missingExtraConditions.length === 0
-        ? "등록된 기타 졸업 조건을 모두 충족했습니다."
-        : `아직 ${missingExtraConditions.length}개의 졸업 조건이 남아 있습니다.`}
-    </p>
-
-    {missingExtraConditions.map((item) => (
-      <p key={item.id}>
-        ○ {item.name}
-      </p>
-    ))}
-  </section>
-)}
-{graduationResult?.status === "eligible" && (
-  <div
-    style={{
-      padding: "16px 20px",
-      marginBottom: "16px",
-      borderRadius: "12px",
-      background: "#f0fdf4",
-      border: "1px solid #bbf7d0",
-      color: "#166534",
-      fontSize: "14px",
-      lineHeight: 1.7,
-    }}
-  >
-    <strong>등록된 졸업요건 충족</strong>
-    <p style={{ margin: "6px 0 0" }}>
-      현재 등록된 졸업요건을 모두 충족했습니다.
-      최종 졸업 가능 여부는 대학의 공식 졸업사정
-      결과를 확인해 주세요.
-    </p>
-  </div>
-)}
-    {/* 상단 배너 */}
-
-    <section className="gc-hero">
-        <div className="gc-hero-content">
-          <span className="gc-brand">
-            YOUR ACADEMIC JOURNEY
-          </span>
-
-          <h1>
-            나의 졸업 대시보드
-          </h1>
-
-          <p>
-            학점, 성적, 졸업요건을 확인하고
-나에게 필요한 다음 학업 계획을 세워보세요.
-          </p>
-        </div>
-
-        <div className="gc-hero-art">
-          <svg
-            viewBox="0 0 160 160"
-            fill="none"
-            aria-hidden="true"
-          >
-            <circle
-              cx="80"
-              cy="80"
-              r="69"
-              stroke="white"
-              strokeOpacity=".12"
-            />
-
-            <circle
-              cx="80"
-              cy="80"
-              r="53"
-              fill="white"
-              fillOpacity=".08"
-              stroke="white"
-              strokeOpacity=".25"
-            />
-
-            <circle
-              cx="80"
-              cy="80"
-              r="39"
-              stroke="white"
-              strokeOpacity=".6"
-              strokeWidth="2"
-            />
-
-            <path
-              d="M102 58L89 89L58 102L71 71Z"
-              fill="#c7d2fe"
-            />
-
-            <path
-              d="M102 58L89 89L71 71Z"
-              fill="white"
-            />
-
-            <circle
-              cx="80"
-              cy="80"
-              r="4"
-              fill="#4f46e5"
-            />
-
-            <path
-              d="M80 34V42M80 118V126M34 80H42M118 80H126"
-              stroke="white"
-              strokeWidth="2"
-              strokeLinecap="round"
-            />
-          </svg>
-        </div>
-      </section>
-
       {storageError && (
         <div className="gc-warning">
           일부 저장 데이터를 불러오지 못했습니다.
@@ -793,23 +641,11 @@ const graduationRisks = [
         </div>
       )}
 
-      {!requirement.value && (
-        <div className="gc-warning">
-          아직 졸업 요건이 설정되지 않았습니다.
-          {" "}
-          <Link to="/requirements">
-            졸업 요건 설정하기 →
-          </Link>
-        </div>
-      )}
-
       {/* 핵심 지표 */}
 <section className="gc-main-progress">
   <div className="gc-main-progress-header">
     <div>
-      <span className="gc-section-label">
-        GRADUATION PROGRESS
-      </span>
+      
       <h2>나의 졸업학점 진행률</h2>
     </div>
 
@@ -891,11 +727,7 @@ const graduationRisks = [
     </>
   ) : (
     <div className="gc-progress-empty">
-      <h3>아직 졸업요건이 설정되지 않았어요.</h3>
-      <p>졸업요건을 설정하면 학점 진행률을 확인할 수 있어요.</p>
-      <Link to="/requirements">
-        졸업요건 설정하기 →
-      </Link>
+      <p>졸업 기준 설정 후 학점 달성률을 확인할 수 있어요.</p>
     </div>
   )}
 </section>
@@ -931,7 +763,7 @@ const graduationRisks = [
       <span className="gc-action-arrow">→</span>
     </Link>
 
-    <Link to="/goal" className="gc-action-card">
+    <Link to={currentGpa === null && targetGpa !== undefined ? "/courses" : "/goal"} className="gc-action-card">
       <span className="gc-action-tag">성적 관리</span>
 
       <strong>
@@ -1129,6 +961,99 @@ const graduationRisks = [
         </Link>
       </section>
 
+    {requiredCourseResult.total > 0 && (
+      <section
+        style={{
+          padding: "24px",
+          marginBottom: "20px",
+          border: "1px solid #e5e7eb",
+          borderRadius: "16px",
+        }}
+      >
+        <h3>필수 과목 이수 현황</h3>
+
+        <strong
+          style={{
+            fontSize: "28px",
+            color: "#6366f1",
+          }}
+        >
+          {requiredCourseResult.completedCount}
+          {" / "}
+          {requiredCourseResult.total}
+        </strong>
+
+        <p>
+          {requiredCourseResult.satisfied
+            ? "등록된 필수 과목을 모두 이수했습니다."
+            : `아직 ${requiredCourseResult.missingCount}개의 필수 과목이 남아 있습니다.`}
+        </p>
+
+        {!requiredCourseResult.satisfied && (
+          <p>
+            미이수 과목:{" "}
+            {requiredCourseResult.missing.join(", ")}
+          </p>
+        )}
+      </section>
+    )}
+{extraConditions.length > 0 && (
+  <section
+    style={{
+      padding: "24px",
+      marginBottom: "20px",
+      border: "1px solid #e5e7eb",
+      borderRadius: "16px",
+    }}
+  >
+    <h3>기타 졸업 조건</h3>
+
+    <strong
+      style={{
+        fontSize: "28px",
+        color: "#6366f1",
+      }}
+    >
+      {extraConditions.length -
+        missingExtraConditions.length}
+      {" / "}
+      {extraConditions.length}
+    </strong>
+
+    <p>
+      {missingExtraConditions.length === 0
+        ? "등록된 기타 졸업 조건을 모두 충족했습니다."
+        : `아직 ${missingExtraConditions.length}개의 졸업 조건이 남아 있습니다.`}
+    </p>
+
+    {missingExtraConditions.map((item) => (
+      <p key={item.id}>
+        ○ {item.name}
+      </p>
+    ))}
+  </section>
+)}
+{graduationResult?.status === "eligible" && (
+  <div
+    style={{
+      padding: "16px 20px",
+      marginBottom: "16px",
+      borderRadius: "12px",
+      background: "#f0fdf4",
+      border: "1px solid #bbf7d0",
+      color: "#166534",
+      fontSize: "14px",
+      lineHeight: 1.7,
+    }}
+  >
+    <strong>등록된 졸업요건 충족</strong>
+    <p style={{ margin: "6px 0 0" }}>
+      현재 등록된 졸업요건을 모두 충족했습니다.
+      최종 졸업 가능 여부는 대학의 공식 졸업사정
+      결과를 확인해 주세요.
+    </p>
+  </div>
+)}
       {/* 그래프와 학점 현황 */}
       <PremiumGate
   title="졸업 위험 요소 정밀 진단"

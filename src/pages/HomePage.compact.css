@@ -1,0 +1,35 @@
+.gc-dashboard { gap: 20px; min-width: 0; }
+.gc-dashboard .gc-compact-hero { min-height: 0; padding: 22px 26px; margin: 0; }
+.gc-dashboard .gc-compact-hero h1 { font-size: clamp(21px, 3vw, 30px); margin: 0 0 6px; }
+.gc-dashboard .gc-compact-hero p { margin: 0; font-size: 14px; line-height: 1.55; }
+.gc-quick-metrics { display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); gap: 12px; }
+.gc-quick-metrics > a { display:flex; flex-direction:column; gap:8px; padding:18px; background:#fff; border:1px solid #e2e8f0; border-radius:14px; color:#172033; text-decoration:none; min-width:0; }
+.gc-quick-metrics span { font-size:13px; color:#526079; font-weight:600; }
+.gc-quick-metrics strong { font-size:clamp(20px,3vw,30px); color:#4338ca; line-height:1.2; overflow-wrap:anywhere; }
+.gc-quick-metrics small { font-size:11px; font-weight:500; margin-left:3px; color:#64748b; }
+.gc-start-panel { background:#fff; border:1px solid #ddd6fe; border-radius:14px; padding:16px; display:grid; gap:10px; }
+.gc-start-panel h2 { font-size:16px; margin:0; }
+.gc-start-panel a { color:#4338ca; font-weight:600; font-size:14px; text-decoration:none; padding:10px; background:#f5f3ff; border-radius:8px; }
+.gc-dashboard .gc-progress-empty { padding:14px; }
+.gc-dashboard .gc-progress-empty p { margin:0; }
+.gc-dashboard .gc-chart-scroll { max-width:100%; overflow-x:auto; }
+.gc-dashboard .gc-card, .gc-dashboard .gc-main-progress, .gc-dashboard .gc-analysis-grid > *, .gc-dashboard .gc-two-columns > * { min-width:0; overflow-wrap:anywhere; }
+@media(max-width: 767px) {
+ .gc-dashboard { gap:14px; padding-bottom:calc(96px + env(safe-area-inset-bottom, 0px)); }
+ .gc-dashboard .gc-compact-hero { padding:16px; border-radius:14px; }
+ .gc-dashboard .gc-compact-hero p { font-size:12px; }
+ .gc-quick-metrics { gap:7px; }
+ .gc-quick-metrics > a { padding:12px 9px; gap:6px; }
+ .gc-quick-metrics span { font-size:12px; }
+ .gc-quick-metrics small { display:block; margin:3px 0 0; }
+ .gc-dashboard .gc-card, .gc-dashboard .gc-main-progress { padding:16px; border-radius:14px; }
+ .gc-dashboard .gc-main-progress-header { gap:8px; margin-bottom:12px; }
+ .gc-dashboard h2 { font-size:17px; line-height:1.4; }
+ .gc-dashboard .gc-action-grid, .gc-dashboard .gc-analysis-grid, .gc-dashboard .gc-two-columns { grid-template-columns:minmax(0,1fr); gap:12px; }
+ .gc-dashboard .gc-action-card { padding:14px; min-height:0; }
+ .gc-dashboard .gc-progress-overview { gap:14px; }
+ .gc-dashboard .gc-progress-ring { max-width:120px; }
+ .gc-dashboard .gc-section-heading { gap:8px; flex-wrap:wrap; }
+ .gc-dashboard .gc-shortcut-grid { grid-template-columns:minmax(0,1fr); }
+ .gc-dashboard .gc-status-banner { flex-wrap:wrap; gap:12px; }
+}
