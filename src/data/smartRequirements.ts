@@ -23,6 +23,7 @@ function asObject(value: unknown): ResearchObject {
 function normalize(value: string): string {
   return value.trim().replace(/\s+/g, "");
 }
+
 function matchesCohort(
   value: unknown,
   year: number
@@ -56,6 +57,7 @@ function matchesCohort(
 
   return text === `${year}학번`;
 }
+
 function isVerified(value: unknown): boolean {
   return (
     typeof value === "string" &&
@@ -115,14 +117,13 @@ function getUniversitySuggestions(
   profile: UserProfile
 ): SmartRequirementItem[] {
   const university = researchIndex.universities.find(
-  (item) =>
-    normalize(item.name).replace(/^국립/, "") ===
-    normalize(profile.university).replace(/^국립/, "")
-);
+    (item) =>
+      normalize(item.name).replace(/^국립/, "") ===
+      normalize(profile.university).replace(/^국립/, "")
+  );
+
   if (!university) return [];
 
-  // 편입생 및 다전공 학생에게
-  // 일반 신입생 기준 적용 방지
   if (
     profile.admissionType === "transfer" ||
     profile.majorType !== "single"
@@ -170,14 +171,17 @@ function getUniversitySuggestions(
       continue;
     }
 
-   const cohorts =
-  data.verified_cohorts ??
-  data.priority_cohorts ??
-  data.cohort_scope;
+    const cohorts =
+      data.verified_cohorts ??
+      data.priority_cohorts ??
+      data.cohort_scope;
 
-if (!matchesCohort(cohorts, profile.admissionYear)) {
-  continue;
-}
+    if (
+      !matchesCohort(cohorts, profile.admissionYear)
+    ) {
+      continue;
+    }
+
     const scope = asObject(data.scope);
 
     const academic = asObject(
@@ -188,7 +192,6 @@ if (!matchesCohort(cohorts, profile.admissionYear)) {
       academic.graduation_credits
     );
 
-    // 대학 공통 자료만 공통 요건으로 추천
     if (scope.university_common !== true) {
       continue;
     }
@@ -334,8 +337,6 @@ export function getSmartRequirements(
 ): SmartRequirementItem[] {
   if (!profile) return [];
 
-  
-
   // 한남대학교 경영정보학과
   // 2025학번 단일전공 기준
   if (
@@ -405,93 +406,101 @@ export function getSmartRequirements(
       {
         key: "requiredChapelSemesters",
         label: "채플 이수 학기",
-        value: null,
-        status: "unknown",
+        value: 4,
+        status: "partial",
         note:
-          "조사 자료 간 차이가 있어 공식 기준 확인이 필요합니다.",
+          "한남대학교 채플 이수 참고 기준입니다. 학번별 적용 규정을 확인해 주세요.",
       },
     ];
   }
-if (
-  normalize(profile.university) === "한남대학교" &&
-  normalize(profile.department) === "경영정보학과" &&
-  profile.admissionYear === 2026 &&
-  profile.admissionType !== "transfer" &&
-  profile.majorType === "single"
-) {
-  const suggestions = getUniversitySuggestions(profile);
 
-  const data = HANNAM_MIS_2026;
+  // 한남대학교 경영정보학과
+  // 2026학번 단일전공 기준
+  if (
+    normalize(profile.university) === "한남대학교" &&
+    normalize(profile.department) === "경영정보학과" &&
+    profile.admissionYear === 2026 &&
+    profile.admissionType !== "transfer" &&
+    profile.majorType === "single"
+  ) {
+    const suggestions = getUniversitySuggestions(profile);
 
-const requiredItems: SmartRequirementItem[] = [
-  {
-    key: "totalCredits",
-    label: "총 졸업학점",
-    value: data.referenceTotalCredits,
-    status: "partial",
-    note: "2026학년도 교육과정 편람 참고값입니다. 최종 졸업 기준 확인이 필요합니다.",
-  },
-  {
-    key: "major-foundation",
-    label: "전공기초",
-    value: data.majorFoundationCredits,
-    status: "partial",
-    note: "2026학년도 경영정보학과 교육과정 편람 기준",
-  },
-  {
-    key: "major-required",
-    label: "전공필수",
-    value: null,
-    status: "unknown",
-    note: "편성학점 15학점. 최소 이수 기준 확인 필요",
-  },
-  {
-    key: "major-elective",
-    label: "전공선택",
-    value: null,
-    status: "unknown",
-    note: "편성학점 96학점. 최소 이수 기준 확인 필요",
-  },
-  {
-    key: "general-required",
-    label: "교양필수",
-    value: null,
-    status: "unknown",
-    note: "공통교양 13학점, 선택필수 교양 17학점. 이수 구분 확인 필요",
-  },
-  {
-    key: "general",
-    label: "교양선택",
-    value: null,
-    status: "unknown",
-  },
-  {
-    key: "minGpa",
-    label: "최저 평균 평점",
-    value: null,
-    status: "unknown",
-  },
-  {
-    key: "requiredChapelSemesters",
-    label: "채플 이수 학기",
-    value: null,
-    status: "unknown",
-  },
-];
-  return [
-    ...suggestions,
-    ...requiredItems
-      .filter(
+    const data = HANNAM_MIS_2026;
+
+    const requiredItems: SmartRequirementItem[] = [
+      {
+        key: "totalCredits",
+        label: "총 졸업학점",
+        value: data.referenceTotalCredits,
+        status: "partial",
+        note:
+          "2026학년도 교육과정 편람 참고값입니다. 최종 졸업 기준 확인이 필요합니다.",
+      },
+      {
+        key: "major-foundation",
+        label: "전공기초",
+        value: data.majorFoundationCredits,
+        status: "partial",
+        note:
+          "2026학년도 경영정보학과 교육과정 편람 기준",
+      },
+      {
+        key: "major-required",
+        label: "전공필수",
+        value: null,
+        status: "unknown",
+        note:
+          "편성학점 15학점. 최소 이수 기준 확인 필요",
+      },
+      {
+        key: "major-elective",
+        label: "전공선택",
+        value: null,
+        status: "unknown",
+        note:
+          "편성학점 96학점. 최소 이수 기준 확인 필요",
+      },
+      {
+        key: "general-required",
+        label: "교양필수",
+        value: null,
+        status: "unknown",
+        note:
+          "공통교양 13학점, 선택필수 교양 17학점. 이수 구분 확인 필요",
+      },
+      {
+        key: "general",
+        label: "교양선택",
+        value: null,
+        status: "unknown",
+      },
+      {
+        key: "minGpa",
+        label: "최저 평균 평점",
+        value: null,
+        status: "unknown",
+      },
+      {
+        key: "requiredChapelSemesters",
+        label: "채플 이수 학기",
+        value: 4,
+        status: "partial",
+        note:
+          "한남대학교 채플 이수 참고 기준입니다. 학번별 적용 규정을 확인해 주세요.",
+      },
+    ];
+
+    return [
+      ...suggestions,
+      ...requiredItems.filter(
         (item) =>
           !suggestions.some(
-            (suggestion) => suggestion.key === item.key
+            (suggestion) =>
+              suggestion.key === item.key
           )
-      )
-      .map((item) => ({
-        ...item,
-        note: "2026학번 공식 졸업요건 확인 필요",
-      })),
-  ];
-}
+      ),
+    ];
+  }
+
   return getUniversitySuggestions(profile);
 }

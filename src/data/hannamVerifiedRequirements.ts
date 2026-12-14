@@ -19,8 +19,8 @@ export const HANNAM_MIS_2025 = {
 
   minimumGpa: null,
   requiredCourses: null,
-  chapelSemesters: null,
-  volunteerHours: null,
+  chapelSemesters: 4,
+  volunteerHours: 40,
 
   verificationStatus: "partial",
   autoApplyEligible: false,
@@ -80,8 +80,8 @@ export const HANNAM_MIS_2026 = {
 
   minimumGpa: null,
   requiredCourses: null,
-  chapelSemesters: null,
-  volunteerHours: null,
+  chapelSemesters: 4,
+  volunteerHours: 40,
 
   curriculumReference: {
     majorRequiredCredits: 15,
