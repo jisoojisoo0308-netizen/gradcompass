@@ -1,32 +1,58 @@
-# React + TypeScript + Vite
+# GradCompass | 졸업나침반
 
-This template provides a minimal setup to get React working in Vite with HMR and some Oxlint rules.
+## 프로젝트 소개
 
-Currently, two official plugins are available:
+GradCompass는 대학생의 졸업 준비와 학업 계획을 효율적으로 관리하기 위한 맞춤형 졸업관리 플랫폼입니다.
 
-- [@vitejs/plugin-react](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react) uses [Oxc](https://oxc.rs)
-- [@vitejs/plugin-react-swc](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react-swc) uses [SWC](https://swc.rs/)
+분산된 학업 정보를 한곳에서 관리하고, 대학별 졸업요건과 개인의 이수 현황을 비교하여 체계적인 학업 계획을 수립할 수 있도록 지원합니다.
 
-## React Compiler
+## 주요 기능
 
-The React Compiler is not enabled on this template because of its impact on dev & build performances. To add it, see [this documentation](https://react.dev/learn/react-compiler/installation).
+- 대학·학과·입학년도별 졸업요건 자동 연동
+- XLSX·CSV·TXT 성적표 일괄 등록
+- 이수 구분 자동 추천 및 학점 계산
+- 평균 평점 및 학기별 성적 분석
+- 졸업요건 충족 여부 및 부족 학점 분석
+- 목표 평점 달성을 위한 필요 성적 계산
+- 자격증 및 졸업인증제 관리
+- 캘린더 및 학업 일정 관리
+- 편입 인정학점 관리
+- 맞춤형 학업 계획 및 졸업 위험 요소 진단
+- 프리미엄 멤버십 및 모의 결제
+- 모바일 반응형 인터페이스
 
-## Expanding the Oxlint configuration
+## 차별화 요소
 
-If you are developing a production application, we recommend enabling type-aware lint rules by installing `tsrs` and editing `.oxlintrc.json`:
+- 수동 입력과 중복 입력을 최소화한 사용자 중심 설계
+- 전국 100개 대학을 대상으로 수집한 졸업요건 자료 활용
+- 개인별 학업 데이터를 기반으로 한 맞춤형 분석
+- 기본 기능과 프리미엄 기능을 구분한 수익 모델
 
-```json
-{
-  "$schema": "./node_modules/oxlint/configuration_schema.json",
-  "plugins": ["react", "typescript", "oxc"],
-  "options": {
-    "typeAware": true
-  },
-  "rules": {
-    "react/rules-of-hooks": "error",
-    "react/only-export-components": ["warn", { "allowConstantExport": true }]
-  }
-}
+## 개발 환경
+
+- React
+- TypeScript
+- Vite
+- CSS
+- LocalStorage
+- GitHub
+- Netlify
+
+## 실행 방법
+
+```bash
+npm install
+npm run dev
 ```
 
-See the [Oxlint rules documentation](https://oxc.rs/docs/guide/usage/linter/rules) for the full list of rules and categories.
+## 빌드 방법
+
+```bash
+npm run build
+```
+
+## 서비스 이용 안내
+
+본 서비스는 대학생의 학업 및 졸업 준비를 지원하기 위한 프로젝트입니다. 대학별 졸업요건 데이터의 검증 범위에는 차이가 있으며, 최종 졸업 가능 여부는 소속 대학의 공식 졸업사정 결과를 확인해야 합니다.
+
+멤버십 결제는 시연용으로 구현되었으며 실제 결제는 이루어지지 않습니다.
