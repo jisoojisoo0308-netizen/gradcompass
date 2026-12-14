@@ -120,17 +120,59 @@ const [showOptions, setShowOptions] = useState(false);
           },
         });
         try {
-          const { data } = await worker.recognize(file);
+          const bitmap = await createImageBitmap(file);
+          const canvas = document.createElement("canvas");
+          canvas.width = bitmap.width;
+          canvas.height = bitmap.height;
+          const ctx = canvas.getContext("2d");
+          if (!ctx) { bitmap.close(); throw new Error("Canvas unavailable"); }
+          ctx.drawImage(bitmap, 0, 0);
+          bitmap.close();
+          const { data } = await worker.recognize(canvas);
           setOcrRaw(data.text);
           const rows: string[] = [];
-          for (const line of data.text.split(/\r?\n/)) {
-            const normalized = line.trim().replace(/＋/g, "+").replace(/−/g, "-");
-            const match = normalized.match(/^(.+?)\s+(\d(?:\.\d)?)\s+([ABCD][+0-]?|F|NP|P)$/i);
-            if (!match) continue;
-            const [, name, credits, grade] = match;
-            if (Number(credits) > 6 || !/[가-힣a-z]/i.test(name)) continue;
-            if (name.includes(",")) continue;
-            rows.push(`${name.trim()},${credits},${grade.toUpperCase()}`);
+          // Detect the Everytime table from its horizontal grid lines.
+          const w = canvas.width, h = canvas.height;
+          const pixels = ctx.getImageData(0, 0, w, h).data;
+          const lines: number[] = [];
+          for (let y = Math.floor(h * .15); y < h * .98; y++) {
+            let count = 0;
+            for (let x = Math.floor(w * .06); x < w * .94; x += 3) {
+              const i = (y * w + x) * 4;
+              const r = pixels[i], g = pixels[i+1], b = pixels[i+2];
+              if (r >= 210 && r <= 242 && Math.abs(r-g)<8 && Math.abs(r-b)<8) count++;
+            }
+            if (count > w * .88 / 3 * .78 && (!lines.length || y-lines[lines.length-1]>h*.008)) lines.push(y);
+          }
+          const bands = lines.slice(0,-1).map((y,i)=>[y,lines[i+1]]).filter(([y,z])=>z-y>h*.025 && z-y<h*.075);
+          if (/학점계산기|시간표|더 입력하기/.test(data.text) && bands.length >= 4) {
+            const readCell = async (x1:number,x2:number,y1:number,y2:number) => {
+              const cell = document.createElement("canvas");
+              cell.width = Math.ceil((x2-x1)*w*2);
+              cell.height = Math.ceil((y2-y1)*2);
+              const c = cell.getContext("2d");
+              if (!c) return "";
+              c.fillStyle = "white"; c.fillRect(0,0,cell.width,cell.height);
+              c.drawImage(canvas,x1*w,y1,(x2-x1)*w,y2-y1,0,0,cell.width,cell.height);
+              const result = await worker.recognize(cell);
+              return result.data.text.trim().replace(/\s+/g," ");
+            };
+            await worker.setParameters({ tessedit_pageseg_mode: "7" as import("tesseract.js").PSM });
+            for (let i=0;i<bands.length;i++) {
+              const [y,z]=bands[i];
+              const name=await readCell(.045,.515,y+3,z-3);
+              if (!/[가-힣a-z]/i.test(name) || /^(과목명|더 입력하기|초기화)$/.test(name)) continue;
+              const credits=await readCell(.54,.66,y+3,z-3);
+              const grade=await readCell(.69,.79,y+3,z-3);
+              rows.push(`${name.replace(/,/g," ")},${credits},${grade.replace(/−|–/g,"-").replace(/＋/g,"+")}`);
+              setProgress(Math.round((i+1)/bands.length*100));
+            }
+          }
+          if (!rows.length) {
+            for (const line of data.text.split(/\r?\n/)) {
+              const match=line.trim().match(/^(.+?)\s+(\d(?:\.\d)?)\s+([ABCD][+0-]?|F|NP|P)(?:\s+.*)?$/i);
+              if (match && /[가-힣a-z]/i.test(match[1]) && Number(match[2])<=6) rows.push(`${match[1].replace(/,/g," ")},${match[2]},${match[3]}`);
+            }
           }
           setText(rows.join("\n"));
           setMessage(rows.length ? `이미지에서 ${rows.length}개 후보를 찾았습니다. 원본과 비교하고 학년도·학기를 선택하세요.` : "자동 추출된 과목이 없습니다. 아래 인식 원문을 참고해 입력하거나 더 선명한 이미지를 선택하세요.");
@@ -252,6 +294,7 @@ useEffect(() => {
   field: keyof Omit<BulkDraft, "line">,
   value: string
 ) => {
+  setOcrConfirmed(false);
   setOverrides((prev) => ({
     ...prev,
     [line]: {
@@ -577,13 +620,13 @@ useEffect(() => {
               ))}
             </div>
           )}
-{errors.length > 0 && (
+{(errors.length > 0 || ocrReview) && (
   <div className="bulk-preview">
-    <h4>확인이 필요한 과목 수정</h4>
+    <h4>{ocrReview ? "인식된 과목 확인 및 수정" : "확인이 필요한 과목 수정"}</h4>
 
     {drafts
       .filter((draft) =>
-        errors.some((error) =>
+        ocrReview || errors.some((error) =>
           error.startsWith(`${draft.line}행`)
         )
       )
