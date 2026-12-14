@@ -9,6 +9,7 @@ import { TERMS } from "../data/categories";
 import { searchCatalogCourses } from "../data/courseCatalog";
 import { validateCourse } from "./validate";
 import type { CourseInput } from "./validate";
+
 export interface BulkDraft {
   line: number;
   name: string;
@@ -18,6 +19,7 @@ export interface BulkDraft {
   term: string;
   grade: string;
 }
+
 interface BulkOptions {
   overrides?: Record<number, Partial<BulkDraft>>;
   year?: string;
@@ -93,7 +95,9 @@ function detectHeader(columns: string[]) {
   const find = (aliases: string[]) =>
     columns.findIndex((column) =>
       aliases.some(
-        (alias) => normalize(alias) === normalize(column).replace(/[:：]$/, "")
+        (alias) =>
+          normalize(alias) ===
+          normalize(column).replace(/[:：]$/, "")
       )
     );
 
@@ -116,11 +120,17 @@ function detectHeader(columns: string[]) {
 function normalizeTerm(value: string): string {
   const term = normalize(value);
 
-  if (["1", "1학기", "01", "제1학기", "첫학기", "전기"].includes(term)) {
+  if (
+    ["1", "1학기", "01", "제1학기", "첫학기", "전기"]
+      .includes(term)
+  ) {
     return "1학기";
   }
 
-  if (["2", "2학기", "02", "제2학기", "두번째학기", "후기"].includes(term)) {
+  if (
+    ["2", "2학기", "02", "제2학기", "두번째학기", "후기"]
+      .includes(term)
+  ) {
     return "2학기";
   }
 
@@ -145,34 +155,40 @@ export function parseBulkCourses(
   const courses: Course[] = [];
   const errors: string[] = [];
   const suggestions: string[] = [];
-const drafts: BulkDraft[] = [];
- const lines = text
-  .replace(/^\uFEFF/, "")
-  .replace(/\r\n?/g, "\n")
-  .split("\n");
+  const drafts: BulkDraft[] = [];
+
+  const lines = text
+    .replace(/^\uFEFF/, "")
+    .replace(/\r\n?/g, "\n")
+    .split("\n");
 
   let header: ReturnType<typeof detectHeader> = null;
 
   lines.forEach((line, index) => {
     if (!line.trim()) return;
-const firstColumn = normalize(splitColumns(line)[0] ?? "");
 
-if (
-  [
-    "합계",
-    "총계",
-    "소계",
-    "평균",
-    "평점평균",
-    "총취득학점",
-    "총신청학점",
-    "총이수학점",
-    "누계"
-  ].includes(firstColumn)
-) {
-  return;
-}
     const columns = splitColumns(line);
+    const firstColumn = normalize(columns[0] ?? "");
+
+    if (
+      [
+        "합계",
+        "총계",
+        "소계",
+        "평균",
+        "평점평균",
+        "총취득학점",
+        "총신청학점",
+        "총이수학점",
+        "누계",
+        "더입력하기",
+        "초기화",
+        "더입력하기초기화",
+      ].includes(firstColumn)
+    ) {
+      return;
+    }
+
     const detected = detectHeader(columns);
 
     if (detected) {
@@ -194,7 +210,7 @@ if (
       year = columns[header.year] || year;
       term = columns[header.term] || term;
       rawGrade = columns[header.grade] ?? "";
-       } else if (
+    } else if (
       columns.length === 6 &&
       /^\d{4}(학년도|년도|년)?$/.test(columns[0]) &&
       TERMS.some(
@@ -219,8 +235,12 @@ if (
         rawGrade,
       ] = columns;
     } else if (columns.length === 4) {
-      [name, credits, categoryName, rawGrade] =
-        columns;
+      [
+        name,
+        credits,
+        categoryName,
+        rawGrade,
+      ] = columns;
     } else if (columns.length === 3) {
       [name, credits, rawGrade] = columns;
     } else {
@@ -230,23 +250,22 @@ if (
       return;
     }
 
-    year = year
     const override = options.overrides?.[index + 1];
 
-if (override) {
-  name = override.name ?? name;
-  credits = override.credits ?? credits;
-  categoryName = override.categoryName ?? categoryName;
-  year = override.year ?? year;
-  term = override.term ?? term;
-  rawGrade = override.grade ?? rawGrade;
-}
+    if (override) {
+      name = override.name ?? name;
+      credits = override.credits ?? credits;
+      categoryName = override.categoryName ?? categoryName;
+      year = override.year ?? year;
+      term = override.term ?? term;
+      rawGrade = override.grade ?? rawGrade;
+    }
 
-year = year
-  .replace(/학년도|년도|년/g, "")
-  .trim();
+    year = year
+      .replace(/학년도|년도|년/g, "")
+      .trim();
 
-term = normalizeTerm(term);
+    term = normalizeTerm(term);
 
     credits = credits
       .replace(/학점/g, "")
@@ -259,7 +278,7 @@ term = normalizeTerm(term);
       .toUpperCase()
       .replace(/\s+/g, "")
       .replace(/＋/g, "+")
-      .replace(/－/g, "-")
+      .replace(/－|−|–/g, "-")
       .replace(/^([ABCD])O$/, "$10")
       .replace(/^([ABCD])$/, "$10")
       .replace(/^PASS$/, "P")
@@ -275,12 +294,14 @@ term = normalizeTerm(term);
       term,
       grade,
     });
+
     let category = categories.find(
       (item) =>
         normalize(item.name) === normalize(categoryName) ||
         item.id === categoryName
     );
 
+    // 기존 교육과정에서 이수 구분 자동 추천
     if (!category && !categoryName && options.profile) {
       const profile = options.profile;
 
@@ -294,10 +315,15 @@ term = normalizeTerm(term);
           normalize(course.name) === normalize(name)
       );
 
-      if (matched.length === 1) {
+      const matchedCategoryIds = [
+        ...new Set(
+          matched.map((course) => course.categoryId)
+        ),
+      ];
+
+      if (matchedCategoryIds.length === 1) {
         category = categories.find(
-          (item) =>
-            item.id === matched[0].categoryId
+          (item) => item.id === matchedCategoryIds[0]
         );
 
         if (category) {
@@ -308,6 +334,7 @@ term = normalizeTerm(term);
       }
     }
 
+    // 자동 추천되지 않은 과목에 공통 이수 구분 적용
     if (
       !category &&
       !categoryName &&
@@ -316,6 +343,15 @@ term = normalizeTerm(term);
       category = categories.find(
         (item) => item.id === options.defaultCategory
       );
+    }
+
+    // 추천된 이수 구분을 화면에도 반영
+    if (category) {
+      const currentDraft = drafts[drafts.length - 1];
+
+      if (currentDraft) {
+        currentDraft.categoryName = category.name;
+      }
     }
 
     if (!category) {
@@ -333,11 +369,11 @@ term = normalizeTerm(term);
     }
 
     const inProgress = [
-  "수강중",
-  "이수중",
-  "진행중",
-  "INPROGRESS"
-].includes(grade);
+      "수강중",
+      "이수중",
+      "진행중",
+      "INPROGRESS",
+    ].includes(grade);
 
     const allowedGrades =
       category.id === "chapel"
@@ -379,12 +415,12 @@ term = normalizeTerm(term);
       return;
     }
 
-   if (validation.duplicateWarning) {
-  suggestions.push(
-    `${name}: 이미 등록된 과목으로 제외했습니다.`
-  );
-  return;
-}
+    if (validation.duplicateWarning) {
+      suggestions.push(
+        `${name}: 이미 등록된 과목으로 제외했습니다.`
+      );
+      return;
+    }
 
     courses.push({
       id: crypto.randomUUID(),
